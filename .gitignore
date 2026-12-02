@@ -44,3 +44,5 @@ node_modules/
 *.sw?
 
 .vercel/
+src/assets/projects/joj-dakar/CHARTE GRAPHIQUE.pdf
+src/assets/projects/yaay-clip/DRAIV - YAAY.mov
