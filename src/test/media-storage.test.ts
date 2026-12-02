@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  getPortfolioMediaKind,
+  isPortfolioObjectPath,
+  isPortfolioResourceObjectPath,
+  createPortfolioResourceObjectPath,
+  validatePortfolioMediaFile,
+} from "@/lib/supabase/media-storage";
+
+describe("portfolio media storage validation", () => {
+  it("accepts supported media types and rejects unsupported types", () => {
+    expect(getPortfolioMediaKind("image/webp")).toBe("image");
+    expect(getPortfolioMediaKind("video/quicktime")).toBe("video");
+    expect(getPortfolioMediaKind("application/pdf")).toBe("pdf");
+    expect(getPortfolioMediaKind("application/octet-stream")).toBeNull();
+  });
+
+  it("rejects files that exceed the configured bucket limit", () => {
+    const largeVideo = {
+      name: "portfolio.mov",
+      size: 1_500 * 1024 * 1024,
+      type: "video/quicktime",
+    };
+
+    expect(validatePortfolioMediaFile(largeVideo, 100 * 1024 * 1024)).toContain(
+      "La limite Storage configurée est",
+    );
+    expect(validatePortfolioMediaFile(largeVideo, null)).toContain(
+      "La limite Storage configurée est",
+    );
+  });
+
+  it("accepts only project-scoped object paths", () => {
+    const projectId = "11111111-1111-4111-8111-111111111111";
+    expect(
+      isPortfolioObjectPath(
+        `${projectId}/22222222-2222-4222-8222-222222222222-cover.png`,
+        projectId,
+      ),
+    ).toBe(true);
+    expect(isPortfolioObjectPath("../cover.png", projectId)).toBe(false);
+    expect(
+      isPortfolioObjectPath(
+        "33333333-3333-4333-8333-333333333333/22222222-2222-4222-8222-222222222222-cover.png",
+        projectId,
+      ),
+    ).toBe(false);
+  });
+
+  it("creates and validates resource paths in their dedicated storage namespace", () => {
+    const path = createPortfolioResourceObjectPath("support de cours.pdf");
+
+    expect(path).toMatch(/^portfolio-resources\/[0-9a-f-]{36}-support-de-cours\.pdf$/i);
+    expect(isPortfolioResourceObjectPath(path)).toBe(true);
+    expect(
+      isPortfolioResourceObjectPath(
+        "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222-document.pdf",
+      ),
+    ).toBe(false);
+  });
+});
