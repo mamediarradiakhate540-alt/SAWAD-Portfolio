@@ -16,6 +16,18 @@ dist-ssr
 .nitro
 *.local
 
+# Dépendances
+node_modules/
+
+# Fichiers confidentiels
+.env
+.env.*
+!.env.example
+
+# Fichiers générés
+.vercel/
+.output/
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
