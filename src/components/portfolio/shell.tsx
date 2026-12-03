@@ -6,6 +6,7 @@ import { defaultPortfolioCmsDocument } from '@/lib/portfolio-cms-defaults';
 import type { Language } from '@/lib/portfolio';
 import { trackPortfolioEvent } from '@/lib/portfolio-analytics-client';
 import type { PortfolioCmsDocument } from '@/lib/portfolio-cms-types';
+import { resolvePortfolioCvUrl } from '@/lib/portfolio-cv';
 import type { PortfolioSiteControls } from '@/lib/supabase/portfolio-site-controls';
 import { submitPublicContactMessage } from '@/lib/supabase/contact-messages';
 
@@ -14,6 +15,8 @@ export function useLanguage() { return useContext(LanguageContext); }
 const LANGUAGE_STORAGE_KEY = "sawad-language";
 const PortfolioCmsContext = createContext<PortfolioCmsDocument>(defaultPortfolioCmsDocument);
 export function usePortfolioCmsContent() { return useContext(PortfolioCmsContext); }
+const PortfolioCvDownloadContext = createContext<string | null>(null);
+export function usePortfolioCvDownloadUrl() { return useContext(PortfolioCvDownloadContext); }
 const defaultSiteControls: PortfolioSiteControls = {
   maintenance_enabled: false,
   professional_status: null,
@@ -271,10 +274,12 @@ function ContactFormSection() {
 export function PortfolioShell({
   children,
   cmsContent,
+  cvDownloadUrl,
   siteControls,
 }: {
   children: ReactNode;
   cmsContent: PortfolioCmsDocument | null;
+  cvDownloadUrl?: string | null;
   siteControls: PortfolioSiteControls | null;
 }) {
   const contentDocument = cmsContent ?? defaultPortfolioCmsDocument;
@@ -331,7 +336,7 @@ export function PortfolioShell({
   }, [content, language, pathname, site]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   useEffect(() => { setOpen(false); }, [pathname]);
-  return <PortfolioCmsContext.Provider value={contentDocument}><PortfolioSiteControlsContext.Provider value={siteControls ?? defaultSiteControls}><LanguageContext.Provider value={{ language, setLanguage: changeLanguage }}>
+  return <PortfolioCmsContext.Provider value={contentDocument}><PortfolioCvDownloadContext.Provider value={cvDownloadUrl ?? resolvePortfolioCvUrl(site.media.cv)}><PortfolioSiteControlsContext.Provider value={siteControls ?? defaultSiteControls}><LanguageContext.Provider value={{ language, setLanguage: changeLanguage }}>
     <header className="site-header">
       <Link to="/" aria-label={language === 'fr' ? 'SAWĀD — accueil' : 'SAWĀD — home'} className="header-logo">
         <img src={site.media.logo} alt={site.brandName} />
@@ -394,7 +399,7 @@ export function PortfolioShell({
         </Button>
       </div>
     </footer>
-  </LanguageContext.Provider></PortfolioSiteControlsContext.Provider></PortfolioCmsContext.Provider>;
+  </LanguageContext.Provider></PortfolioSiteControlsContext.Provider></PortfolioCvDownloadContext.Provider></PortfolioCmsContext.Provider>;
 }
 
 function setMetaContent(attribute: 'name' | 'property', key: string, value: string) {

@@ -10,6 +10,7 @@ import {
   type PortfolioCmsDocument,
   type PortfolioCmsMediaField,
 } from "@/lib/portfolio-cms-types";
+import { resolvePortfolioCvUrl } from "@/lib/portfolio-cv";
 import {
   isPortfolioObjectPath,
   isPortfolioSiteAssetObjectPath,
@@ -55,6 +56,7 @@ async function resolvePortfolioMedia(
 ): Promise<{
   content: PortfolioCmsDocument;
   mediaPreviewUrls: Partial<Record<PortfolioCmsMediaField, string>>;
+  cvDownloadUrl: string;
 } | null> {
   const globalFields = [
     "logo",
@@ -97,7 +99,15 @@ async function resolvePortfolioMedia(
     }
   }
 
-  if (references.length === 0) return { content, mediaPreviewUrls: {} };
+  if (references.length === 0) {
+    const resolved = structuredClone(content);
+    resolved.site.media.cv = resolvePortfolioCvUrl(resolved.site.media.cv);
+    return {
+      content: resolved,
+      mediaPreviewUrls: {},
+      cvDownloadUrl: resolved.site.media.cv,
+    };
+  }
 
   const legacyReferences = references.filter(
     (reference): reference is typeof reference & { legacyId: string } =>
@@ -170,6 +180,7 @@ async function resolvePortfolioMedia(
   }
 
   const resolved = structuredClone(content);
+  resolved.site.media.cv = resolvePortfolioCvUrl(resolved.site.media.cv);
   const mediaPreviewUrls: Partial<Record<PortfolioCmsMediaField, string>> = {};
   references.forEach((reference, index) => {
     const signedUrl = signedUrls[index]?.signedUrl;
@@ -177,7 +188,16 @@ async function resolvePortfolioMedia(
     resolved.site.media[reference.field] = signedUrl;
     mediaPreviewUrls[reference.field] = signedUrl;
   });
-  return { content: resolved, mediaPreviewUrls };
+  const cvReference = references.find((reference) => reference.field === "cv");
+  let cvDownloadUrl = resolved.site.media.cv;
+  if (cvReference) {
+    const { data: downloadData, error: downloadError } = await supabase.storage
+      .from(PORTFOLIO_MEDIA_BUCKET)
+      .createSignedUrl(cvReference.objectPath, 3600, { download: "CV.pdf" });
+    if (downloadError || !downloadData?.signedUrl) return null;
+    cvDownloadUrl = downloadData.signedUrl;
+  }
+  return { content: resolved, mediaPreviewUrls, cvDownloadUrl };
 }
 
 function failureFromSupabase(
@@ -229,7 +249,8 @@ function setFailureStatus(code: CmsFailureCode) {
 
 export const getPublishedPortfolioContent = createServerFn({ method: "GET" }).handler(
   async (): Promise<
-    { ok: true; content: PortfolioCmsDocument | null } | { ok: false; code: "unavailable" }
+    | { ok: true; content: PortfolioCmsDocument | null; cvDownloadUrl: string | null }
+    | { ok: false; code: "unavailable" }
   > => {
     try {
       const supabase = createSupabaseServerClient();
@@ -237,14 +258,18 @@ export const getPublishedPortfolioContent = createServerFn({ method: "GET" }).ha
 
       if (error) return { ok: false, code: "unavailable" };
       if (data === null) {
-        return { ok: true, content: null };
+        return { ok: true, content: null, cvDownloadUrl: null };
       }
 
       const content = assemblePublishedPortfolioCmsDocument(data);
       if (!content) return { ok: false, code: "unavailable" };
       const resolved = await resolvePortfolioMedia(supabase, content);
       return resolved
-        ? { ok: true, content: resolved.content }
+        ? {
+            ok: true,
+            content: resolved.content,
+            cvDownloadUrl: resolved.cvDownloadUrl,
+          }
         : { ok: false, code: "unavailable" };
     } catch {
       return { ok: false, code: "unavailable" };

@@ -18,7 +18,7 @@ import mastercard from "@/assets/graphic-design/Logo mastercard.jpg";
 import mozilla from "@/assets/graphic-design/Logo mozilla.jpg";
 import starbucks from "@/assets/graphic-design/Logo Starbuks.jpg";
 import twitter from "@/assets/graphic-design/Logo Twitter JPG.jpg";
-import cvPdf from "@/assets/CV_2026-11-14_Mame Diarra_Diakhate.pdf";
+import { cvDownloadUrl } from "@/lib/portfolio-cv";
 import jojIdentity from "@/assets/projects/joj-dakar/Logo JOJ Dakar 2026-05.jpg";
 import inaLogo from "@/assets/projects/ina-store/Logo INA.png";
 import inaDesktop from "@/assets/projects/ina-store/Maquette Desktop.pdf";
@@ -44,7 +44,7 @@ export type ProjectCategoryId =
   "identity" | "ui-ux" | "audiovisual" | "community" | "graphic" | "reproduction";
 export type ProjectFilterId = "all" | ProjectCategoryId;
 
-export const cvDownloadUrl = cvPdf;
+export { cvDownloadUrl };
 
 export const portfolioContact = {
   email: "mamediarradiakhate540@gmail.com",

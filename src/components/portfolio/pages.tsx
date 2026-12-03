@@ -3,17 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, Download, Eye, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   ContactChannels,
   useLanguage,
   usePortfolioCmsContent,
+  usePortfolioCvDownloadUrl,
   usePortfolioSiteControls,
 } from "./shell";
 import { ProjectPannableImage } from "./project-pannable-image";
@@ -26,6 +19,7 @@ import {
   type ProjectFilterId,
   type VideoAttachment,
 } from "@/lib/portfolio";
+import { resolvePortfolioCvUrl } from "@/lib/portfolio-cv";
 import type {
   PortfolioAdminResource,
   PublishedPortfolioResourcesResult,
@@ -330,6 +324,8 @@ export function HomePage({
 }) {
   const { language } = useLanguage();
   const { pages, site } = usePortfolioCmsContent();
+  const resolvedCvUrl = resolvePortfolioCvUrl(site.media.cv);
+  const cvDownloadUrl = usePortfolioCvDownloadUrl() ?? resolvedCvUrl;
   const { professional_status: professionalStatus } = usePortfolioSiteControls();
   const content = pages[language].home;
   const background = pages[language].background;
@@ -383,33 +379,23 @@ export function HomePage({
                 <ArrowUpRight aria-hidden="true" />
               </Link>
             </Button>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  variant="plain"
-                  className="hero-contact-button"
-                  onClick={() =>
-                    void trackPortfolioEvent("cv_view", window.location.pathname)
-                  }
-                >
+            <Button variant="plain" className="hero-contact-button" asChild>
+              <a
+                href={resolvedCvUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  void trackPortfolioEvent("cv_view", window.location.pathname)
+                }
+              >
                   {content.cvViewCta}
                   <Eye aria-hidden="true" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="cv-viewer-content">
-                <DialogHeader className="cv-viewer-header">
-                  <DialogTitle>{content.cvViewerTitle}</DialogTitle>
-                  <DialogDescription className="sr-only">
-                    {content.cvViewerDescription}
-                  </DialogDescription>
-                </DialogHeader>
-                <iframe src={site.media.cv} title={content.cvViewerTitle} />
-              </DialogContent>
-            </Dialog>
+              </a>
+            </Button>
             <a
               className="hero-cv-link"
-              href={site.media.cv}
-              download
+              href={cvDownloadUrl}
+              download="CV.pdf"
               onClick={() =>
                 void trackPortfolioEvent("cv_download", window.location.pathname)
               }

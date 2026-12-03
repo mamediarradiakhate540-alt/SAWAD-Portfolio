@@ -91,10 +91,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ]);
       return {
         cmsContent: contentResult.ok ? contentResult.content : null,
+        cvDownloadUrl: contentResult.ok ? contentResult.cvDownloadUrl : null,
         siteControls: controlsResult.ok ? controlsResult.controls : null,
       };
     } catch {
-      return { cmsContent: null, siteControls: null };
+      return { cmsContent: null, cvDownloadUrl: null, siteControls: null };
     }
   },
   head: ({ loaderData }) => {
@@ -156,7 +157,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const { cmsContent, siteControls } = Route.useLoaderData();
+  const { cmsContent, cvDownloadUrl, siteControls } = Route.useLoaderData();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -170,7 +171,11 @@ function RootComponent() {
       ) : siteControls?.maintenance_enabled ? (
         <MaintenanceScreen />
       ) : (
-        <PortfolioShell cmsContent={cmsContent} siteControls={siteControls}>
+        <PortfolioShell
+          cmsContent={cmsContent}
+          cvDownloadUrl={cvDownloadUrl ?? null}
+          siteControls={siteControls}
+        >
           <Outlet />
         </PortfolioShell>
       )}
