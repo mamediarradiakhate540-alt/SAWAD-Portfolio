@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   Area,
-  AreaChart,
   CartesianGrid,
+  ComposedChart,
   Line,
   ResponsiveContainer,
   Tooltip,
@@ -227,7 +227,10 @@ function AnalyticsContent({
           aria-label={t("Graphique des visites et des clics")}
         >
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={snapshot.series} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+            <ComposedChart
+              data={snapshot.series}
+              margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+            >
               <CartesianGrid stroke="#E8E8E8" strokeDasharray="3 3" />
               <XAxis
                 dataKey="bucket"
@@ -255,7 +258,7 @@ function AnalyticsContent({
                 strokeWidth={2}
                 type="monotone"
               />
-            </AreaChart>
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
         <div className="mt-4 flex flex-wrap gap-4 text-sm">

@@ -280,6 +280,11 @@ BEGIN
       MESSAGE = 'Project events require a project slug.';
   END IF;
 
+  IF normalized_referrer <> ''
+     AND normalized_referrer !~ '^[a-z0-9.-]{1,253}$' THEN
+    normalized_referrer := '';
+  END IF;
+
   IF p_event_type IN ('project_view', 'project_click')
      AND NOT EXISTS (
        SELECT 1
@@ -292,11 +297,6 @@ BEGIN
       MESSAGE = 'The analytics project is not published.';
   END IF;
 
-  IF normalized_referrer <> ''
-     AND normalized_referrer !~ '^[a-z0-9.-]{1,253}$' THEN
-    normalized_referrer := '';
-  END IF;
-
   normalized_source := CASE
     WHEN normalized_referrer = '' THEN 'direct'
     WHEN normalized_referrer ~ '(^|\.)(google|bing|yahoo|duckduckgo)\.' THEN 'google'
@@ -305,7 +305,7 @@ BEGIN
   END;
 
   dedupe_window := pg_catalog.floor(
-    pg_catalog.extract(epoch FROM pg_catalog.statement_timestamp()) / 30
+    extract(epoch FROM pg_catalog.statement_timestamp()) / 30
   )::bigint;
 
   PERFORM pg_catalog.pg_advisory_xact_lock(

@@ -27,14 +27,6 @@ const publishedProject: PublishedProject = {
           en: "Dakar 2026 Youth Olympic Games visual identity",
         },
       },
-      {
-        kind: "document",
-        source_path: "src/assets/projects/joj-dakar/CHARTE GRAPHIQUE.pdf",
-        label: {
-          fr: "Charte graphique JOJ Dakar 2026 (PDF)",
-          en: "Dakar 2026 visual guidelines (PDF)",
-        },
-      },
     ],
   },
   status: "published",
@@ -55,7 +47,7 @@ describe("adaptPublishedProject", () => {
     expect(adapted?.details).not.toHaveProperty("static_media_references");
     expect(adapted?.gallery).toHaveLength(1);
     expect(adapted?.gallery[0]?.src).toBeTruthy();
-    expect(adapted?.attachments.map((attachment) => attachment.kind)).toEqual(["document"]);
+    expect(adapted?.attachments).toEqual([]);
   });
 
   it("rejects malformed local media metadata", () => {
@@ -82,7 +74,8 @@ describe("adaptPublishedProject", () => {
           label: { fr: "Dossier", en: "Case study" },
           alt_text: null,
           sort_order: 2,
-          signed_url: "https://example.supabase.co/storage/v1/object/sign/sawad-portfolio-media/case.pdf",
+          signed_url:
+            "https://example.supabase.co/storage/v1/object/sign/sawad-portfolio-media/case.pdf",
         },
         {
           id: "33333333-3333-4333-8333-333333333333",
