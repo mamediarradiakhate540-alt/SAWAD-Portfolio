@@ -246,6 +246,151 @@ BEGIN
 END
 $private_rows_constraint$;
 
+DO $cms_storage_constraints$
+DECLARE
+  content_constraint pg_catalog.pg_constraint%ROWTYPE;
+  cms_content_constraint pg_catalog.pg_constraint%ROWTYPE;
+  section_constraint pg_catalog.pg_constraint%ROWTYPE;
+  current_definition text;
+  section_constraint_needs_update boolean := false;
+BEGIN
+  SELECT constraint_record.*
+  INTO content_constraint
+  FROM pg_catalog.pg_constraint AS constraint_record
+  WHERE constraint_record.conrelid =
+      pg_catalog.to_regclass('public.portfolio_site_content')
+    AND constraint_record.conname = 'portfolio_site_content_content_check';
+
+  IF content_constraint.oid IS NOT NULL THEN
+    current_definition := pg_catalog.regexp_replace(
+      pg_catalog.lower(
+        pg_catalog.pg_get_constraintdef(content_constraint.oid, true)
+      ),
+      '[[:space:]()]',
+      '',
+      'g'
+    );
+    IF current_definition <> 'checksawad_is_bilingual_objectcontent' THEN
+      RAISE EXCEPTION
+        'portfolio_site_content_content_check has an unexpected definition; inspect it before updating CMS storage.';
+    END IF;
+
+    ALTER TABLE public.portfolio_site_content
+      DROP CONSTRAINT portfolio_site_content_content_check;
+  END IF;
+
+  SELECT constraint_record.*
+  INTO cms_content_constraint
+  FROM pg_catalog.pg_constraint AS constraint_record
+  WHERE constraint_record.conrelid =
+      pg_catalog.to_regclass('public.portfolio_site_content')
+    AND constraint_record.conname = 'portfolio_site_content_cms_content_check';
+
+  IF cms_content_constraint.oid IS NULL THEN
+    ALTER TABLE public.portfolio_site_content
+      ADD CONSTRAINT portfolio_site_content_cms_content_check
+      CHECK (
+        content IS NOT NULL
+        AND (
+          public.sawad_is_bilingual_object(content) IS TRUE
+          OR (
+            section = ANY (
+              ARRAY[
+                'home'::text,
+                'about'::text,
+                'skills'::text,
+                'background'::text,
+                'projects'::text,
+                'contact'::text,
+                'settings'::text
+              ]
+            )
+            AND pg_catalog.jsonb_typeof(content) = 'object'
+            AND content ?& ARRAY['draft', 'published']::text[]
+            AND (
+              content - ARRAY['draft', 'published']::text[]
+            ) = '{}'::jsonb
+            AND pg_catalog.jsonb_typeof(content -> 'draft') = 'object'
+            AND pg_catalog.jsonb_typeof(content -> 'published')
+              IN ('object', 'null')
+          )
+        )
+      );
+  ELSE
+    current_definition := pg_catalog.lower(
+      pg_catalog.pg_get_constraintdef(cms_content_constraint.oid, true)
+    );
+    IF pg_catalog.strpos(current_definition, 'sawad_is_bilingual_object') = 0
+       OR pg_catalog.strpos(current_definition, 'content - array') = 0
+       OR pg_catalog.strpos(current_definition, 'draft') = 0
+       OR pg_catalog.strpos(current_definition, 'published') = 0
+       OR pg_catalog.strpos(current_definition, 'settings') = 0 THEN
+      RAISE EXCEPTION
+        'portfolio_site_content_cms_content_check has an unexpected definition; inspect it before continuing.';
+    END IF;
+  END IF;
+
+  SELECT constraint_record.*
+  INTO section_constraint
+  FROM pg_catalog.pg_constraint AS constraint_record
+  WHERE constraint_record.conrelid =
+      pg_catalog.to_regclass('public.portfolio_site_content')
+    AND constraint_record.conname = 'portfolio_site_content_section_check';
+
+  IF section_constraint.oid IS NOT NULL THEN
+    current_definition := pg_catalog.lower(
+      pg_catalog.pg_get_constraintdef(section_constraint.oid, true)
+    );
+    IF pg_catalog.strpos(current_definition, 'section') = 0
+       OR pg_catalog.strpos(current_definition, 'navigation') = 0
+       OR pg_catalog.strpos(current_definition, 'imageviewer') = 0
+       OR pg_catalog.strpos(current_definition, 'footer') = 0
+       OR pg_catalog.strpos(current_definition, 'home') = 0
+       OR pg_catalog.strpos(current_definition, 'about') = 0
+       OR pg_catalog.strpos(current_definition, 'skills') = 0
+       OR pg_catalog.strpos(current_definition, 'projects') = 0
+       OR pg_catalog.strpos(current_definition, 'detail') = 0
+       OR pg_catalog.strpos(current_definition, 'background') = 0
+       OR pg_catalog.strpos(current_definition, 'contact') = 0
+       OR pg_catalog.strpos(current_definition, 'site_controls') = 0 THEN
+      RAISE EXCEPTION
+        'portfolio_site_content_section_check has an unexpected definition; inspect it before updating CMS sections.';
+    END IF;
+
+    IF pg_catalog.strpos(current_definition, 'settings') = 0 THEN
+      ALTER TABLE public.portfolio_site_content
+        DROP CONSTRAINT portfolio_site_content_section_check;
+      section_constraint_needs_update := true;
+    END IF;
+  ELSE
+    section_constraint_needs_update := true;
+  END IF;
+
+  IF section_constraint_needs_update THEN
+    ALTER TABLE public.portfolio_site_content
+      ADD CONSTRAINT portfolio_site_content_section_check
+      CHECK (
+        section = ANY (
+          ARRAY[
+            'navigation'::text,
+            'imageViewer'::text,
+            'footer'::text,
+            'home'::text,
+            'about'::text,
+            'skills'::text,
+            'projects'::text,
+            'detail'::text,
+            'background'::text,
+            'contact'::text,
+            'site_controls'::text,
+            'settings'::text
+          ]
+        )
+      );
+  END IF;
+END
+$cms_storage_constraints$;
+
 -- Keep the existing RLS policies. Direct table access is restricted to authenticated
 -- users; RLS then limits those operations to the existing portfolio-admin policy.
 -- No DELETE privilege is needed by the CMS.
@@ -522,3 +667,5 @@ GRANT EXECUTE ON FUNCTION public.publish_sawad_portfolio_content()
   TO authenticated;
 
 COMMIT;
+
+NOTIFY pgrst, 'reload schema';

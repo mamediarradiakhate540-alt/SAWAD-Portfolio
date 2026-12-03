@@ -141,11 +141,20 @@ async function resolvePublishedProfileMedia(
   return resolved;
 }
 
-function failureFromSupabase(error: { code?: string; status?: number } | null): {
+function failureFromSupabase(
+  error: { code?: string; status?: number } | null,
+  options: { rpcName?: string } = {},
+): {
   code: CmsFailureCode;
   message: string;
 } {
   const errorCode = error?.code;
+  if (options.rpcName && (errorCode === "PGRST202" || errorCode === "42883")) {
+    return {
+      code: "unavailable",
+      message: `La fonction ${options.rpcName} est absente ou non actualisée dans Supabase. Vérifiez le SQL CMS et le cache du schéma PostgREST.`,
+    };
+  }
   if (errorCode === "42P01" || errorCode === "PGRST205") {
     return {
       code: "schema_missing",
@@ -160,9 +169,18 @@ function failureFromSupabase(error: { code?: string; status?: number } | null): 
         "Supabase a refusé cette opération. Vérifiez la session Admin et les politiques RLS du CMS.",
     };
   }
+  if (errorCode === "23514") {
+    return {
+      code: "unavailable",
+      message:
+        "Une contrainte SQL empêche l’enregistrement du format CMS (code 23514). Le schéma de la table doit être vérifié.",
+    };
+  }
   return {
     code: "unavailable",
-    message: "Le contenu éditorial n’a pas pu être lu ou enregistré dans Supabase.",
+    message: errorCode
+      ? `Le contenu éditorial n’a pas pu être lu ou enregistré dans Supabase (code ${errorCode}).`
+      : "Le contenu éditorial n’a pas pu être lu ou enregistré dans Supabase.",
   };
 }
 
@@ -343,7 +361,9 @@ export const publishAdminPortfolioContent = createServerFn({ method: "POST" })
 
       const { error } = await supabase.rpc("publish_sawad_portfolio_content");
       if (error) {
-        const failure = failureFromSupabase(error);
+        const failure = failureFromSupabase(error, {
+          rpcName: "publish_sawad_portfolio_content",
+        });
         setFailureStatus(failure.code);
         return { ok: false, ...failure };
       }
