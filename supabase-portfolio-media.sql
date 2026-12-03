@@ -1,6 +1,7 @@
 -- Configure the private sawad-portfolio-media bucket and narrowly scoped Storage RLS.
--- This script does not create or alter public.projects, public.media_assets, or
--- public.sawad_is_portfolio_admin(). It fails closed if their expected shape is absent.
+-- This script does not create tables or alter public.projects or
+-- public.sawad_is_portfolio_admin(). It updates only the media_assets role/kind
+-- check when it matches the known legacy definition used by this application.
 --
 -- Review existing storage.objects policies before applying: PostgreSQL permissive
 -- policies are combined with OR, so another broad policy can override these rules.
@@ -168,8 +169,78 @@ BEGIN
 END
 $preflight$;
 
--- A conservative 50 MiB cap matches the application's fallback validation limit.
--- Increase it only after confirming the project's Storage plan limits.
+DO $media_role_constraint$
+DECLARE
+  media_constraint pg_catalog.pg_constraint%ROWTYPE;
+  constraint_definition text;
+BEGIN
+  SELECT constraint_record.*
+  INTO media_constraint
+  FROM pg_catalog.pg_constraint AS constraint_record
+  WHERE constraint_record.conrelid =
+      pg_catalog.to_regclass('public.media_assets')
+    AND constraint_record.conname = 'media_assets_check'
+    AND constraint_record.contype = 'c';
+
+  IF media_constraint.oid IS NULL THEN
+    RAISE EXCEPTION
+      'Expected public.media_assets.media_assets_check; no media constraint was changed.';
+  END IF;
+
+  constraint_definition := pg_catalog.lower(
+    pg_catalog.pg_get_constraintdef(media_constraint.oid, true)
+  );
+
+  IF pg_catalog.strpos(constraint_definition, 'project_id is null') > 0 THEN
+    IF pg_catalog.strpos(constraint_definition, 'project_id is not null') = 0
+       OR pg_catalog.strpos(constraint_definition, 'cover') = 0
+       OR pg_catalog.strpos(constraint_definition, 'gallery') = 0
+       OR pg_catalog.strpos(constraint_definition, 'project_video') = 0
+       OR pg_catalog.strpos(constraint_definition, 'project_document') = 0
+       OR pg_catalog.strpos(constraint_definition, 'profile_photo') = 0
+       OR pg_catalog.strpos(constraint_definition, 'cv') = 0
+       OR pg_catalog.strpos(constraint_definition, 'image') = 0
+       OR pg_catalog.strpos(constraint_definition, 'video') = 0
+       OR pg_catalog.strpos(constraint_definition, 'pdf') = 0
+       OR pg_catalog.strpos(constraint_definition, 'file') = 0 THEN
+      RAISE EXCEPTION
+        'media_assets_check has an unexpected legacy definition; inspect it before updating media roles.';
+    END IF;
+
+    ALTER TABLE public.media_assets
+      DROP CONSTRAINT media_assets_check;
+
+    ALTER TABLE public.media_assets
+      ADD CONSTRAINT media_assets_check
+      CHECK (
+        (
+          project_id IS NOT NULL
+          AND (
+            (role IN ('cover', 'gallery') AND kind = 'image')
+            OR (role = 'project_video' AND kind = 'video')
+            OR (role = 'project_document' AND kind IN ('pdf', 'file'))
+          )
+        )
+        OR (
+          (role = 'profile_photo' AND kind = 'image')
+          OR (role = 'cv' AND kind IN ('pdf', 'file'))
+        )
+      );
+  ELSIF pg_catalog.strpos(constraint_definition, 'project_id is not null') = 0
+     OR pg_catalog.strpos(constraint_definition, 'profile_photo') = 0
+     OR pg_catalog.strpos(constraint_definition, 'project_video') = 0
+     OR pg_catalog.strpos(constraint_definition, 'project_document') = 0
+     OR pg_catalog.strpos(constraint_definition, 'cover') = 0
+     OR pg_catalog.strpos(constraint_definition, 'gallery') = 0
+     OR pg_catalog.strpos(constraint_definition, 'cv') = 0 THEN
+    RAISE EXCEPTION
+      'media_assets_check has an unexpected definition; inspect it before applying Storage policies.';
+  END IF;
+END
+$media_role_constraint$;
+
+-- New buckets use a conservative 50 MiB cap and the application's supported MIME
+-- types. Existing private bucket settings are preserved and validated by the Admin UI.
 INSERT INTO storage.buckets (
   id,
   name,
@@ -199,22 +270,9 @@ ON CONFLICT (id) DO NOTHING;
 DO $bucket_check$
 DECLARE
   bucket_is_public boolean;
-  bucket_file_size_limit bigint;
-  bucket_allowed_mime_types text[];
-  expected_mime_types text[] := ARRAY[
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/avif',
-    'image/gif',
-    'video/mp4',
-    'video/quicktime',
-    'video/webm',
-    'application/pdf'
-  ]::text[];
 BEGIN
-  SELECT bucket.public, bucket.file_size_limit, bucket.allowed_mime_types
-  INTO bucket_is_public, bucket_file_size_limit, bucket_allowed_mime_types
+  SELECT bucket.public
+  INTO bucket_is_public
   FROM storage.buckets AS bucket
   WHERE bucket.id = 'sawad-portfolio-media';
 
@@ -225,16 +283,6 @@ BEGIN
   IF bucket_is_public IS DISTINCT FROM false THEN
     RAISE EXCEPTION
       'Bucket sawad-portfolio-media already exists but is not private. Review it manually; this script will not change its visibility.';
-  END IF;
-
-  IF bucket_file_size_limit IS DISTINCT FROM 52428800 THEN
-    RAISE EXCEPTION
-      'Bucket sawad-portfolio-media already exists with a different size limit. Review it manually before applying policies.';
-  END IF;
-
-  IF bucket_allowed_mime_types IS DISTINCT FROM expected_mime_types THEN
-    RAISE EXCEPTION
-      'Bucket sawad-portfolio-media already exists with a different MIME allowlist. Review it manually before applying policies.';
   END IF;
 END
 $bucket_check$;
