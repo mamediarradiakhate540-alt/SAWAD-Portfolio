@@ -162,7 +162,8 @@ BEGIN
         'sawad_admin_features_resource_published_signing',
         'sawad_admin_features_resource_admin_signing',
         'sawad_admin_features_resource_admin_insert',
-        'sawad_admin_features_resource_admin_delete'
+        'sawad_admin_features_resource_admin_delete',
+        'sawad_portfolio_site_asset_published_signing'
       )
     )
   ) THEN
@@ -335,6 +336,52 @@ CREATE POLICY sawad_admin_features_resource_admin_delete
     bucket_id = 'sawad-portfolio-media'
     AND storage.objects.name LIKE 'portfolio-resources/%'
     AND public.sawad_is_portfolio_admin()
+  );
+
+-- Public signed URLs are available only for site assets referenced by the
+-- complete published CMS snapshot. The bucket remains private.
+CREATE POLICY sawad_portfolio_site_asset_published_signing
+  ON storage.objects
+  FOR SELECT
+  TO anon, authenticated
+  USING (
+    bucket_id = 'sawad-portfolio-media'
+    AND name ~ '^portfolio-site-assets/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,120}\.(png|jpg|webp|avif|pdf)$'
+    AND storage.allow_any_operation(
+      ARRAY['storage.object.sign', 'storage.object.sign_many']::text[]
+    )
+    AND EXISTS (
+      SELECT 1
+      FROM pg_catalog.jsonb_each(
+        COALESCE(
+          public.get_sawad_published_portfolio_content()
+            -> 'settings'
+            -> 'site'
+            -> 'media',
+          '{}'::jsonb
+        )
+      ) AS media(field, asset_reference)
+      WHERE media.field IN (
+        'logo',
+        'footerLogo',
+        'favicon',
+        'heroImage',
+        'portrait',
+        'cv'
+      )
+        AND media.asset_reference = pg_catalog.to_jsonb(
+          'sawad-site-media://'
+            || pg_catalog.regexp_replace(
+              storage.objects.name,
+              '^portfolio-site-assets/',
+              ''
+            )
+        )
+        AND (
+          (media.field = 'cv' AND storage.objects.name ~ '\.pdf$')
+          OR (media.field <> 'cv' AND storage.objects.name !~ '\.pdf$')
+        )
+    )
   );
 
 CREATE FUNCTION public.get_sawad_portfolio_site_controls()

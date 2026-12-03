@@ -12,7 +12,10 @@ import {
   RESUMABLE_UPLOAD_CHUNK_BYTES,
   STANDARD_UPLOAD_LIMIT_BYTES,
   createPortfolioObjectPath,
+  createPortfolioSiteAssetUploadTarget,
+  type PortfolioSiteAssetField,
   validatePortfolioMediaFile,
+  validatePortfolioSiteAssetFile,
 } from "./media-storage";
 import type { LocalizedText } from "@/lib/portfolio";
 
@@ -152,6 +155,30 @@ export async function removePortfolioObject(objectPath: string): Promise<void> {
   if (error) {
     throw new Error(error.message);
   }
+}
+
+export async function uploadPortfolioSiteAsset({
+  file,
+  field,
+  bucket,
+  onProgress,
+}: {
+  file: File;
+  field: PortfolioSiteAssetField;
+  bucket: BucketUploadConfig;
+  onProgress: UploadProgress;
+}): Promise<string> {
+  const validationError = validatePortfolioSiteAssetFile(file, field, bucket.fileSizeLimit);
+  if (validationError) throw new Error(validationError);
+  if (bucket.allowedMimeTypes && !bucket.allowedMimeTypes.includes(file.type)) {
+    throw new Error(
+      `Le format ${file.type} n’est pas autorisé dans le bucket privé sawad-portfolio-media.`,
+    );
+  }
+
+  const { objectPath, reference } = createPortfolioSiteAssetUploadTarget(file);
+  await uploadPortfolioObject(file, objectPath, onProgress);
+  return reference;
 }
 
 function getMediaOperationMessage(code: string, detail?: string): string {

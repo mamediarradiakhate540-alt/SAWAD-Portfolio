@@ -4,6 +4,44 @@ export const RESUMABLE_UPLOAD_CHUNK_BYTES = 6 * 1024 * 1024;
 export const FALLBACK_UPLOAD_LIMIT_BYTES = 50 * 1024 * 1024;
 
 export type PortfolioMediaKind = "image" | "video" | "pdf";
+export type PortfolioSiteAssetField =
+  | "logo"
+  | "footerLogo"
+  | "favicon"
+  | "heroImage"
+  | "portrait"
+  | "cv";
+
+const siteAssetMimeTypes: Record<PortfolioSiteAssetField, readonly string[]> = {
+  logo: ["image/png", "image/jpeg", "image/webp", "image/avif"],
+  footerLogo: ["image/png", "image/jpeg", "image/webp", "image/avif"],
+  favicon: ["image/png", "image/webp"],
+  heroImage: ["image/png", "image/jpeg", "image/webp", "image/avif"],
+  portrait: ["image/png", "image/jpeg", "image/webp", "image/avif"],
+  cv: ["application/pdf"],
+};
+
+const extensionByMimeType: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/avif": "avif",
+  "application/pdf": "pdf",
+};
+
+const maxBytesBySiteAssetField: Record<PortfolioSiteAssetField, number> = {
+  logo: 5 * 1024 * 1024,
+  footerLogo: 5 * 1024 * 1024,
+  favicon: 1024 * 1024,
+  heroImage: 25 * 1024 * 1024,
+  portrait: 10 * 1024 * 1024,
+  cv: 20 * 1024 * 1024,
+};
+
+const siteAssetReferencePattern =
+  /^sawad-site-media:\/\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,120}\.(?:png|jpg|webp|avif|pdf))$/i;
+const siteAssetPathPattern =
+  /^portfolio-site-assets\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,120}\.(?:png|jpg|webp|avif|pdf)$/i;
 
 const mimeTypeByKind: Record<PortfolioMediaKind, Set<string>> = {
   image: new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]),
@@ -48,6 +86,73 @@ export function createPortfolioObjectPath(projectId: string, fileName: string): 
 
 export function createPortfolioResourceObjectPath(fileName: string): string {
   return `portfolio-resources/${crypto.randomUUID()}-${sanitizeFileName(fileName)}`;
+}
+
+export function validatePortfolioSiteAssetFile(
+  file: Pick<File, "name" | "size" | "type">,
+  field: PortfolioSiteAssetField,
+  bucketLimit: number | null,
+): string | null {
+  const allowedTypes = siteAssetMimeTypes[field];
+  if (!allowedTypes.includes(file.type)) {
+    return field === "cv"
+      ? "Le CV doit être un fichier PDF."
+      : "Choisissez une image PNG, JPG, WebP ou AVIF adaptée à ce média.";
+  }
+
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const expectedExtension = extensionByMimeType[file.type];
+  if (
+    !extension ||
+    (extension !== expectedExtension && !(file.type === "image/jpeg" && extension === "jpeg"))
+  ) {
+    return "L’extension du fichier ne correspond pas à son format.";
+  }
+
+  const configuredLimit =
+    bucketLimit !== null && Number.isFinite(bucketLimit) && bucketLimit > 0
+      ? bucketLimit
+      : FALLBACK_UPLOAD_LIMIT_BYTES;
+  const maxBytes = Math.min(configuredLimit, maxBytesBySiteAssetField[field]);
+  if (file.size <= 0 || file.size > maxBytes) {
+    return `Fichier trop volumineux (${formatFileSize(file.size)}). La limite pour ce média est ${formatFileSize(maxBytes)}.`;
+  }
+  return null;
+}
+
+export function createPortfolioSiteAssetUploadTarget(file: Pick<File, "name" | "type">): {
+  objectPath: string;
+  reference: string;
+} {
+  const extension = extensionByMimeType[file.type];
+  if (!extension) {
+    throw new Error("Le type de fichier du média global n’est pas pris en charge.");
+  }
+  let safeName = sanitizeFileName(file.name);
+  if (file.type === "image/jpeg" && safeName.toLowerCase().endsWith(".jpeg")) {
+    safeName = `${safeName.slice(0, -5)}.jpg`;
+  }
+  if (
+    !safeName.toLowerCase().endsWith(`.${extension}`) &&
+    !(file.type === "image/jpeg" && safeName.toLowerCase().endsWith(".jpeg"))
+  ) {
+    throw new Error("L’extension du fichier ne correspond pas à son format.");
+  }
+  const fileName = `${crypto.randomUUID()}-${safeName}`;
+  return {
+    objectPath: `portfolio-site-assets/${fileName}`,
+    reference: `sawad-site-media://${fileName}`,
+  };
+}
+
+export function parsePortfolioSiteAssetReference(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = siteAssetReferencePattern.exec(value);
+  return match ? `portfolio-site-assets/${match[1]}` : null;
+}
+
+export function isPortfolioSiteAssetObjectPath(value: unknown): value is string {
+  return typeof value === "string" && siteAssetPathPattern.test(value);
 }
 
 function sanitizeFileName(fileName: string): string {

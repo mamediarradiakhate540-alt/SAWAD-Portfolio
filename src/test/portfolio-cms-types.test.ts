@@ -15,6 +15,29 @@ describe("isPortfolioCmsDocument", () => {
     expect(isPortfolioCmsDocument(document)).toBe(false);
   });
 
+  it("accepts private site-asset references for all six media fields", () => {
+    const document = clonePortfolioCmsDocument();
+    const reference =
+      "sawad-site-media://11111111-1111-4111-8111-111111111111-brand.png";
+    document.site.media.logo = reference;
+    document.site.media.footerLogo = reference;
+    document.site.media.favicon = reference;
+    document.site.media.heroImage = reference;
+    document.site.media.portrait = reference;
+    document.site.media.cv =
+      "sawad-site-media://22222222-2222-4222-8222-222222222222-cv.pdf";
+
+    expect(isPortfolioCmsDocument(document)).toBe(true);
+  });
+
+  it("rejects a site-asset reference with a media type that does not match its field", () => {
+    const document = clonePortfolioCmsDocument();
+    document.site.media.favicon =
+      "sawad-site-media://11111111-1111-4111-8111-111111111111-cv.pdf";
+
+    expect(isPortfolioCmsDocument(document)).toBe(false);
+  });
+
   it("rejects an incomplete page shape", () => {
     const document = clonePortfolioCmsDocument();
     const invalid = {

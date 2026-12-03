@@ -6,9 +6,15 @@ import { createSupabaseServerClient } from "./server";
 import {
   isPortfolioCmsDocument,
   parsePortfolioMediaReference,
+  parsePortfolioSiteMediaReference,
   type PortfolioCmsDocument,
+  type PortfolioCmsMediaField,
 } from "@/lib/portfolio-cms-types";
-import { isPortfolioObjectPath, PORTFOLIO_MEDIA_BUCKET } from "./media-storage";
+import {
+  isPortfolioObjectPath,
+  isPortfolioSiteAssetObjectPath,
+  PORTFOLIO_MEDIA_BUCKET,
+} from "./media-storage";
 import {
   assemblePortfolioCmsVersions,
   assemblePublishedPortfolioCmsDocument,
@@ -24,6 +30,7 @@ export type AdminPortfolioContentResult =
       ok: true;
       draft: PortfolioCmsDocument | null;
       published: PortfolioCmsDocument | null;
+      mediaPreviewUrls: Partial<Record<PortfolioCmsMediaField, string>>;
       updatedAt: string | null;
     }
   | { ok: false; code: CmsFailureCode; message: string };
@@ -42,85 +49,114 @@ function isJsonValue(value: unknown): boolean {
   return isRecord(value) && Object.values(value).every(isJsonValue);
 }
 
-async function resolvePublishedProfileMedia(
+async function resolvePortfolioMedia(
   supabase: ReturnType<typeof createSupabaseServerClient>,
   content: PortfolioCmsDocument,
-): Promise<PortfolioCmsDocument | null> {
-  const references = [
-    {
-      field: "portrait" as const,
-      id: parsePortfolioMediaReference(content.site.media.portrait),
-      kind: "image",
-      role: "profile_photo",
-    },
-    {
-      field: "cv" as const,
-      id: parsePortfolioMediaReference(content.site.media.cv),
-      kind: "pdf",
-      role: "cv",
-    },
-  ].filter(
-    (
-      reference,
-    ): reference is typeof reference & {
-      id: string;
-    } => reference.id !== null,
-  );
-  if (references.length === 0) return content;
+): Promise<{
+  content: PortfolioCmsDocument;
+  mediaPreviewUrls: Partial<Record<PortfolioCmsMediaField, string>>;
+} | null> {
+  const globalFields = [
+    "logo",
+    "footerLogo",
+    "favicon",
+    "heroImage",
+    "portrait",
+    "cv",
+  ] as const;
+  const references: Array<{
+    field: PortfolioCmsMediaField;
+    objectPath: string;
+    legacyId?: string;
+    kind: "image" | "pdf";
+    role?: "profile_photo" | "cv";
+  }> = [];
 
-  const mediaIds = [...new Set(references.map((reference) => reference.id))];
-  const { data: mediaData, error: mediaError } = await supabase
-    .from("media_assets")
-    .select("id,project_id,object_path,kind,role,is_public")
-    .in("id", mediaIds)
-    .eq("is_public", true);
-  if (mediaError || !Array.isArray(mediaData) || mediaData.length !== mediaIds.length) {
-    return null;
+  for (const field of globalFields) {
+    const siteObjectPath = parsePortfolioSiteMediaReference(content.site.media[field]);
+    if (siteObjectPath) {
+      if (!isPortfolioSiteAssetObjectPath(siteObjectPath)) return null;
+      references.push({
+        field,
+        objectPath: siteObjectPath,
+        kind: field === "cv" ? "pdf" : "image",
+      });
+      continue;
+    }
+
+    if (field !== "portrait" && field !== "cv") continue;
+    const mediaId = parsePortfolioMediaReference(content.site.media[field]);
+    if (mediaId) {
+      references.push({
+        field,
+        objectPath: "",
+        legacyId: mediaId,
+        kind: field === "portrait" ? "image" : "pdf",
+        role: field === "portrait" ? "profile_photo" : "cv",
+      });
+    }
   }
 
-  const mediaById = new Map<string, { projectId: string; objectPath: string }>();
-  for (const reference of references) {
-    const row = mediaData.find(
-      (item) => isRecord(item) && item["id"] === reference.id,
-    );
-    if (
-      !isRecord(row) ||
-      typeof row["project_id"] !== "string" ||
-      typeof row["object_path"] !== "string" ||
-      row["kind"] !== reference.kind ||
-      row["role"] !== reference.role ||
-      row["is_public"] !== true ||
-      !isPortfolioObjectPath(row["object_path"], row["project_id"])
-    ) {
+  if (references.length === 0) return { content, mediaPreviewUrls: {} };
+
+  const legacyReferences = references.filter(
+    (reference): reference is typeof reference & { legacyId: string } =>
+      typeof reference.legacyId === "string",
+  );
+  const legacyIds = [...new Set(legacyReferences.map((reference) => reference.legacyId))];
+  if (legacyIds.length > 0) {
+    const { data: mediaData, error: mediaError } = await supabase
+      .from("media_assets")
+      .select("id,project_id,object_path,kind,role,is_public")
+      .in("id", legacyIds)
+      .eq("is_public", true);
+    if (mediaError || !Array.isArray(mediaData) || mediaData.length !== legacyIds.length) {
       return null;
     }
-    mediaById.set(reference.id, {
-      projectId: row["project_id"],
-      objectPath: row["object_path"],
-    });
-  }
 
-  const projectIds = [...new Set([...mediaById.values()].map((item) => item.projectId))];
-  const { data: projectData, error: projectError } = await supabase
-    .from("projects")
-    .select("id")
-    .eq("status", "published")
-    .in("id", projectIds);
-  if (projectError || !Array.isArray(projectData)) return null;
-  const visibleProjectIds = new Set<string>();
-  for (const project of projectData) {
-    if (isRecord(project) && typeof project["id"] === "string") {
-      visibleProjectIds.add(project["id"]);
+    const legacyMedia = new Map<string, { projectId: string; objectPath: string }>();
+    for (const reference of legacyReferences) {
+      const row = mediaData.find((item) => isRecord(item) && item["id"] === reference.legacyId);
+      if (
+        !isRecord(row) ||
+        typeof row["project_id"] !== "string" ||
+        typeof row["object_path"] !== "string" ||
+        row["kind"] !== reference.kind ||
+        row["role"] !== reference.role ||
+        row["is_public"] !== true ||
+        !isPortfolioObjectPath(row["object_path"], row["project_id"])
+      ) {
+        return null;
+      }
+      legacyMedia.set(reference.legacyId, {
+        projectId: row["project_id"],
+        objectPath: row["object_path"],
+      });
+    }
+
+    const projectIds = [...new Set([...legacyMedia.values()].map((item) => item.projectId))];
+    const { data: projectData, error: projectError } = await supabase
+      .from("projects")
+      .select("id")
+      .eq("status", "published")
+      .in("id", projectIds);
+    if (projectError || !Array.isArray(projectData)) return null;
+    const visibleProjectIds = new Set<string>();
+    for (const project of projectData) {
+      if (isRecord(project) && typeof project["id"] === "string") {
+        visibleProjectIds.add(project["id"]);
+      }
+    }
+    if (visibleProjectIds.size !== projectIds.length) return null;
+
+    for (const reference of legacyReferences) {
+      const media = legacyMedia.get(reference.legacyId);
+      if (!media) return null;
+      reference.objectPath = media.objectPath;
     }
   }
-  if (visibleProjectIds.size !== projectIds.length) return null;
 
-  const objectPaths: string[] = [];
-  for (const reference of references) {
-    const media = mediaById.get(reference.id);
-    if (!media) return null;
-    objectPaths.push(media.objectPath);
-  }
+  const objectPaths = references.map((reference) => reference.objectPath);
   const { data: signedUrls, error: signingError } = await supabase.storage
     .from(PORTFOLIO_MEDIA_BUCKET)
     .createSignedUrls(objectPaths, 3600);
@@ -134,11 +170,14 @@ async function resolvePublishedProfileMedia(
   }
 
   const resolved = structuredClone(content);
+  const mediaPreviewUrls: Partial<Record<PortfolioCmsMediaField, string>> = {};
   references.forEach((reference, index) => {
     const signedUrl = signedUrls[index]?.signedUrl;
-    if (signedUrl) resolved.site.media[reference.field] = signedUrl;
+    if (!signedUrl) return;
+    resolved.site.media[reference.field] = signedUrl;
+    mediaPreviewUrls[reference.field] = signedUrl;
   });
-  return resolved;
+  return { content: resolved, mediaPreviewUrls };
 }
 
 function failureFromSupabase(
@@ -203,8 +242,10 @@ export const getPublishedPortfolioContent = createServerFn({ method: "GET" }).ha
 
       const content = assemblePublishedPortfolioCmsDocument(data);
       if (!content) return { ok: false, code: "unavailable" };
-      const resolved = await resolvePublishedProfileMedia(supabase, content);
-      return resolved ? { ok: true, content: resolved } : { ok: false, code: "unavailable" };
+      const resolved = await resolvePortfolioMedia(supabase, content);
+      return resolved
+        ? { ok: true, content: resolved.content }
+        : { ok: false, code: "unavailable" };
     } catch {
       return { ok: false, code: "unavailable" };
     }
@@ -237,11 +278,22 @@ export const getAdminPortfolioContent = createServerFn({ method: "GET" })
             "Le contenu enregistré dans Supabase ne correspond pas au modèle éditorial attendu.",
         };
       }
+      const resolvedDraft = await resolvePortfolioMedia(supabase, versions.draft);
+      if (!resolvedDraft) {
+        setResponseStatus(502);
+        return {
+          ok: false,
+          code: "invalid_data",
+          message:
+            "Un média du brouillon CMS est introuvable ou inaccessible dans le bucket privé.",
+        };
+      }
 
       return {
         ok: true,
         draft: versions.draft,
         published: versions.published,
+        mediaPreviewUrls: resolvedDraft.mediaPreviewUrls,
         updatedAt: versions.updatedAt,
       };
     } catch {

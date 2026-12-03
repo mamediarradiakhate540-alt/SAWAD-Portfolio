@@ -41,9 +41,12 @@ export type PortfolioCmsDocument = {
     }>;
   };
 };
+export type PortfolioCmsMediaField = keyof PortfolioCmsDocument["site"]["media"];
 
 const portfolioMediaReferencePattern =
   /^sawad-media:\/\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
+const portfolioSiteMediaReferencePattern =
+  /^sawad-site-media:\/\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-[A-Za-z0-9._-]{1,120}\.(?:png|jpg|webp|avif|pdf))$/i;
 
 export function makePortfolioMediaReference(mediaId: string): string {
   return `sawad-media://${mediaId}`;
@@ -52,6 +55,22 @@ export function makePortfolioMediaReference(mediaId: string): string {
 export function parsePortfolioMediaReference(value: unknown): string | null {
   if (typeof value !== "string") return null;
   return portfolioMediaReferencePattern.exec(value)?.[1] ?? null;
+}
+
+export function parsePortfolioSiteMediaReference(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = portfolioSiteMediaReferencePattern.exec(value);
+  return match ? `portfolio-site-assets/${match[1]}` : null;
+}
+
+function isPortfolioSiteMediaReferenceForField(
+  value: unknown,
+  field: keyof PortfolioCmsDocument["site"]["media"],
+): boolean {
+  if (typeof value !== "string") return false;
+  const match = portfolioSiteMediaReferencePattern.exec(value);
+  if (!match) return false;
+  return field === "cv" ? match[1]?.endsWith(".pdf") === true : !match[1]?.endsWith(".pdf");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -103,7 +122,7 @@ function isLocalizedText(value: unknown): value is LocalizedText {
 
 export function isSafePortfolioUrl(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
-  if (parsePortfolioMediaReference(value)) return true;
+  if (parsePortfolioMediaReference(value) || parsePortfolioSiteMediaReference(value)) return true;
   if (value.startsWith("/") && !value.startsWith("//")) return true;
 
   try {
@@ -135,6 +154,14 @@ export function isPortfolioCmsDocument(value: unknown): value is PortfolioCmsDoc
   const contact = site["contact"];
   const socialProfiles = site["socialProfiles"];
   const projectFilters = site["projectFilters"];
+  const mediaFields = [
+    "logo",
+    "footerLogo",
+    "favicon",
+    "heroImage",
+    "portrait",
+    "cv",
+  ] as const;
 
   if (
     typeof site["brandName"] !== "string" ||
@@ -142,12 +169,17 @@ export function isPortfolioCmsDocument(value: unknown): value is PortfolioCmsDoc
     site["brandName"].length > 80 ||
     !isRecord(media) ||
     Object.keys(media).length !== 6 ||
-    !["logo", "footerLogo", "favicon", "heroImage", "portrait", "cv"].every(
-      (key) => isSafePortfolioUrl(media[key]),
-    ) ||
-    ["logo", "footerLogo", "favicon", "heroImage"].some((key) =>
-      parsePortfolioMediaReference(media[key]),
-    ) ||
+    !mediaFields.every((key) => {
+      const value = media[key];
+      if (!isSafePortfolioUrl(value)) return false;
+      if (parsePortfolioSiteMediaReference(value)) {
+        return isPortfolioSiteMediaReferenceForField(value, key);
+      }
+      if (parsePortfolioMediaReference(value)) {
+        return key === "portrait" || key === "cv";
+      }
+      return true;
+    }) ||
     !isRecord(seo) ||
     Object.keys(seo).length !== 3 ||
     !isLocalizedText(seo["title"]) ||

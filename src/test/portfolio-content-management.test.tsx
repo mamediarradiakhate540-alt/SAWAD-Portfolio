@@ -2,15 +2,28 @@ import { fireEvent, render as testingLibraryRender, screen, waitFor } from "@tes
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getAdminPortfolioContentMock, saveAdminPortfolioContentMock } = vi.hoisted(() => ({
+const {
+  getAdminPortfolioContentMock,
+  saveAdminPortfolioContentMock,
+  getAdminPortfolioMediaBucketMock,
+  uploadPortfolioSiteAssetMock,
+} = vi.hoisted(() => ({
   getAdminPortfolioContentMock: vi.fn(),
   saveAdminPortfolioContentMock: vi.fn(),
+  getAdminPortfolioMediaBucketMock: vi.fn(),
+  uploadPortfolioSiteAssetMock: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/portfolio-content-functions", () => ({
   getAdminPortfolioContent: getAdminPortfolioContentMock,
   publishAdminPortfolioContent: vi.fn(),
   saveAdminPortfolioContent: saveAdminPortfolioContentMock,
+}));
+vi.mock("@/lib/supabase/admin-project-functions", () => ({
+  getAdminPortfolioMediaBucket: getAdminPortfolioMediaBucketMock,
+}));
+vi.mock("@/lib/supabase/media-upload-client", () => ({
+  uploadPortfolioSiteAsset: uploadPortfolioSiteAssetMock,
 }));
 
 import { PortfolioContentManagement } from "@/components/admin/portfolio-content-management";
@@ -31,11 +44,24 @@ describe("PortfolioContentManagement", () => {
       ok: true,
       draft: clonePortfolioCmsDocument(defaultPortfolioCmsDocument),
       published: clonePortfolioCmsDocument(defaultPortfolioCmsDocument),
+      mediaPreviewUrls: {},
       updatedAt: "2026-03-22T12:00:00.000Z",
     });
     saveAdminPortfolioContentMock.mockResolvedValue({
       ok: true,
       updatedAt: "2026-03-22T12:01:00.000Z",
+    });
+    getAdminPortfolioMediaBucketMock.mockResolvedValue({
+      ok: true,
+      fileSizeLimit: 50 * 1024 * 1024,
+      allowedMimeTypes: ["image/png"],
+    });
+    uploadPortfolioSiteAssetMock.mockResolvedValue(
+      "sawad-site-media://11111111-1111-4111-8111-111111111111-brand.png",
+    );
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: vi.fn(() => "blob:site-asset-preview"),
     });
   });
 
@@ -69,5 +95,52 @@ describe("PortfolioContentManagement", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Public contact")).toBeInTheDocument();
     expect(screen.getByText("Email address")).toBeInTheDocument();
+  });
+
+  it("uploads a global site logo and saves its private asset reference in the CMS draft", async () => {
+    render(<PortfolioContentManagement section="settings" />);
+
+    const file = new File(["logo"], "brand.png", { type: "image/png" });
+    fireEvent.change(await screen.findByLabelText("Logo de navigation"), {
+      target: { files: [file] },
+    });
+
+    await waitFor(() => expect(uploadPortfolioSiteAssetMock).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("brand.png")).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Aperçu — Logo de navigation" })).toHaveAttribute(
+      "src",
+      "blob:site-asset-preview",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(saveAdminPortfolioContentMock).toHaveBeenCalledTimes(1));
+    expect(saveAdminPortfolioContentMock.mock.calls[0]?.[0].data.content.site.media.logo).toBe(
+      "sawad-site-media://11111111-1111-4111-8111-111111111111-brand.png",
+    );
+  });
+
+  it("shows a signed preview for a saved global media reference after reload", async () => {
+    getAdminPortfolioContentMock.mockResolvedValueOnce({
+      ok: true,
+      draft: {
+        ...clonePortfolioCmsDocument(defaultPortfolioCmsDocument),
+        site: {
+          ...clonePortfolioCmsDocument(defaultPortfolioCmsDocument).site,
+          media: {
+            ...clonePortfolioCmsDocument(defaultPortfolioCmsDocument).site.media,
+            logo: "sawad-site-media://11111111-1111-4111-8111-111111111111-brand.png",
+          },
+        },
+      },
+      published: clonePortfolioCmsDocument(defaultPortfolioCmsDocument),
+      mediaPreviewUrls: { logo: "https://example.test/signed/brand.png" },
+      updatedAt: "2026-03-22T12:00:00.000Z",
+    });
+
+    render(<PortfolioContentManagement section="settings" />);
+
+    expect(
+      await screen.findByRole("img", { name: "Aperçu — Logo de navigation" }),
+    ).toHaveAttribute("src", "https://example.test/signed/brand.png");
   });
 });

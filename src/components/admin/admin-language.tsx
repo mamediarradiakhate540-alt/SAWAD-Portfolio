@@ -30,6 +30,11 @@ const englishTranslations: Record<string, string> = {
   Maintenance: "Maintenance",
   "Contact et réseaux": "Contact and social links",
   "Paramètres du site": "Site settings",
+  "Fichier sélectionné": "Selected file",
+  "Fichier actuel": "Current file",
+  "Téléversement…": "Uploading…",
+  "Aperçu du fichier PDF": "Preview PDF",
+  "Aperçu": "Preview",
   "Espace protégé — les accès sont vérifiés côté serveur.":
     "Protected area — access is verified on the server.",
   "Déconnexion impossible pour le moment.": "Unable to sign out right now.",
@@ -406,8 +411,8 @@ const englishTranslations: Record<string, string> = {
   "Image d’arrière-plan de l’accueil": "Home page background image",
   Portrait: "Portrait",
   "CV / document PDF": "CV / PDF document",
-  "Les fichiers déjà importés depuis le projet sont conservés comme valeurs initiales. Une image globale accepte une URL HTTPS ou un chemin public; les médias de projet continuent d’utiliser Supabase Storage dans la gestion des projets.":
-    "Files already imported from the project are kept as initial values. A global image accepts an HTTPS URL or public path; project media continues to use Supabase Storage in project management.",
+  "Les médias sont téléversés dans le bucket privé Supabase, puis enregistrés dans le brouillon. Ils restent conservés tant qu’aucun nouveau fichier n’est importé; publiez pour les afficher sur le site.":
+    "Media files are uploaded to the private Supabase bucket and saved in the draft. Existing files are kept until replaced; publish to show them on the site.",
   "Navigation et pied de page": "Navigation and footer",
   Navigation: "Navigation",
   "Pied de page": "Footer",

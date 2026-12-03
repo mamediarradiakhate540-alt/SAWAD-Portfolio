@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { clonePortfolioCmsDocument } from "@/lib/portfolio-cms-defaults";
 import {
+  assemblePortfolioCmsVersions,
   assemblePublishedPortfolioCmsDocument,
   makePortfolioCmsUpsertRows,
   parsePortfolioCmsStorageRows,
@@ -86,6 +87,33 @@ describe("portfolio CMS storage mapping", () => {
         malformedRows.map((row) => ({ ...row, updated_at: row.updated_at })),
       ),
     ).toBeNull();
+  });
+
+  it("persists global media references in CMS drafts and parses them after reload", () => {
+    const document = clonePortfolioCmsDocument();
+    const reference = "sawad-site-media://11111111-1111-4111-8111-111111111111-brand.png";
+    document.site.media.logo = reference;
+    document.site.media.heroImage =
+      "sawad-site-media://22222222-2222-4222-8222-222222222222-hero.webp";
+    document.site.media.cv =
+      "sawad-site-media://33333333-3333-4333-8333-333333333333-cv.pdf";
+    const storedRows = makePortfolioCmsUpsertRows(
+      document,
+      [],
+      "2026-01-03T00:00:00.000Z",
+    );
+    const reloadedRows = parsePortfolioCmsStorageRows(
+      storedRows.map((row) => ({ ...row, updated_at: row.updated_at })),
+    );
+
+    expect(reloadedRows).not.toBeNull();
+    expect(
+      assemblePortfolioCmsVersions(reloadedRows ?? [])?.draft.site.media,
+    ).toMatchObject({
+      logo: reference,
+      heroImage: "sawad-site-media://22222222-2222-4222-8222-222222222222-hero.webp",
+      cv: "sawad-site-media://33333333-3333-4333-8333-333333333333-cv.pdf",
+    });
   });
 
   it("requires a complete set of published section snapshots", () => {

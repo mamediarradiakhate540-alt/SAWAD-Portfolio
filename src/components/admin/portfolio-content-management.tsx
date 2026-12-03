@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Save, Send, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { PortfolioSiteAssetFieldInput } from "@/components/admin/portfolio-site-asset-field";
 import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   clonePortfolioCmsDocument,
@@ -13,10 +14,14 @@ import {
   saveAdminPortfolioContent,
 } from "@/lib/supabase/portfolio-content-functions";
 import type { Language, LocalizedText } from "@/lib/portfolio";
-import type { PortfolioCmsDocument } from "@/lib/portfolio-cms-types";
+import type {
+  PortfolioCmsDocument,
+  PortfolioCmsMediaField,
+} from "@/lib/portfolio-cms-types";
 
 export type PortfolioCmsSection =
   "home" | "about" | "skills" | "background" | "contact" | "settings";
+type PortfolioCmsMediaPreviews = Partial<Record<PortfolioCmsMediaField, string>>;
 
 type CmsState =
   | { status: "loading" }
@@ -25,6 +30,7 @@ type CmsState =
       status: "ready";
       document: PortfolioCmsDocument;
       published: PortfolioCmsDocument | null;
+      mediaPreviewUrls: PortfolioCmsMediaPreviews;
       updatedAt: string | null;
       dirty: boolean;
       notice: { kind: "success" | "error"; message: string } | null;
@@ -83,6 +89,7 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
           status: "ready",
           document: clonePortfolioCmsDocument(result.draft ?? defaultPortfolioCmsDocument),
           published: result.published,
+          mediaPreviewUrls: result.mediaPreviewUrls,
           updatedAt: result.updatedAt,
           dirty: false,
           notice: null,
@@ -140,6 +147,7 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
               ...current,
               document: clonePortfolioCmsDocument(reloaded.draft ?? current.document),
               published: reloaded.published,
+              mediaPreviewUrls: reloaded.mediaPreviewUrls,
               dirty: false,
               updatedAt: result.updatedAt,
               notice: { kind: "success", message: "Brouillon enregistré dans Supabase." },
@@ -201,6 +209,7 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
               ...current,
               document: clonePortfolioCmsDocument(reloaded.draft ?? current.document),
               published: reloaded.published,
+              mediaPreviewUrls: reloaded.mediaPreviewUrls,
               dirty: false,
               updatedAt: result.updatedAt,
               notice: {
@@ -274,7 +283,12 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
 
       <form className="mt-6 grid gap-6" onSubmit={(event) => void handleSubmit(event)}>
         <fieldset className="grid gap-6" disabled={saving}>
-          <ContentEditor document={state.document} edit={edit} section={section} />
+          <ContentEditor
+            document={state.document}
+            edit={edit}
+            mediaPreviewUrls={state.mediaPreviewUrls}
+            section={section}
+          />
         </fieldset>
         <div className="flex flex-wrap items-center justify-between gap-3 border border-[#6B6B6B] bg-white p-3">
           <Button
@@ -346,10 +360,12 @@ function SectionIntro({ section }: { section: PortfolioCmsSection }) {
 function ContentEditor({
   document,
   edit,
+  mediaPreviewUrls,
   section,
 }: {
   document: PortfolioCmsDocument;
   edit: (update: (document: PortfolioCmsDocument) => PortfolioCmsDocument) => void;
+  mediaPreviewUrls: PortfolioCmsMediaPreviews;
   section: PortfolioCmsSection;
 }) {
   const { t } = useAdminLanguage();
@@ -368,7 +384,13 @@ function ContentEditor({
   if (section === "contact") {
     return <ContactEditor document={document} edit={edit} />;
   }
-  return <SettingsEditor document={document} edit={edit} />;
+  return (
+    <SettingsEditor
+      document={document}
+      edit={edit}
+      mediaPreviewUrls={mediaPreviewUrls}
+    />
+  );
 }
 
 function HomeEditor({
@@ -1130,9 +1152,11 @@ function ContactEditor({
 function SettingsEditor({
   document,
   edit,
+  mediaPreviewUrls,
 }: {
   document: PortfolioCmsDocument;
   edit: (update: (document: PortfolioCmsDocument) => PortfolioCmsDocument) => void;
+  mediaPreviewUrls: PortfolioCmsMediaPreviews;
 }) {
   const { t } = useAdminLanguage();
   function editSite(update: (site: PortfolioCmsDocument["site"]) => PortfolioCmsDocument["site"]) {
@@ -1182,17 +1206,18 @@ function SettingsEditor({
             ["cv", "CV / document PDF"],
           ] as const
         ).map(([key, label]) => (
-          <TextInput
+          <PortfolioSiteAssetFieldInput
+            field={key}
             key={key}
-            label={`${label} — URL ou chemin public`}
-            onChange={(value) => editMedia(key, value)}
-            type="text"
+            label={label}
+            onUploaded={(reference) => editMedia(key, reference)}
+            {...(mediaPreviewUrls[key] ? { previewUrl: mediaPreviewUrls[key] } : {})}
             value={document.site.media[key]}
           />
         ))}
         <p className="text-xs leading-5 text-[#6B6B6B]">
           {t(
-            "Les fichiers déjà importés depuis le projet sont conservés comme valeurs initiales. Une image globale accepte une URL HTTPS ou un chemin public; les médias de projet continuent d’utiliser Supabase Storage dans la gestion des projets.",
+            "Les médias sont téléversés dans le bucket privé Supabase, puis enregistrés dans le brouillon. Ils restent conservés tant qu’aucun nouveau fichier n’est importé; publiez pour les afficher sur le site.",
           )}
         </p>
       </EditorCard>
