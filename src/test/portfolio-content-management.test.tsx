@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as testingLibraryRender, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getAdminPortfolioContentMock, saveAdminPortfolioContentMock } = vi.hoisted(() => ({
@@ -13,10 +14,15 @@ vi.mock("@/lib/supabase/portfolio-content-functions", () => ({
 }));
 
 import { PortfolioContentManagement } from "@/components/admin/portfolio-content-management";
+import { AdminLanguageProvider } from "@/components/admin/admin-language";
 import {
   clonePortfolioCmsDocument,
   defaultPortfolioCmsDocument,
 } from "@/lib/portfolio-cms-defaults";
+
+function render(ui: ReactElement) {
+  return testingLibraryRender(<AdminLanguageProvider>{ui}</AdminLanguageProvider>);
+}
 
 describe("PortfolioContentManagement", () => {
   beforeEach(() => {
@@ -51,5 +57,17 @@ describe("PortfolioContentManagement", () => {
     const savedDocument = saveAdminPortfolioContentMock.mock.calls[0]?.[0].data.content;
     expect(savedDocument.site.socialProfiles[0]?.is_active).toBe(false);
     expect(savedDocument.site.socialProfiles[0]?.priority).toBe("secondary");
+  });
+
+  it("translates the editorial contact page into English", async () => {
+    window.localStorage.setItem("sawad-admin-language", "en");
+
+    render(<PortfolioContentManagement section="contact" />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Contact and social networks" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Public contact")).toBeInTheDocument();
+    expect(screen.getByText("Email address")).toBeInTheDocument();
   });
 });

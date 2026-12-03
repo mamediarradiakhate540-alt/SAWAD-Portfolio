@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AdminLanguageProvider } from "@/components/admin/admin-language";
 const { getControlsMock, saveControlsMock } = vi.hoisted(() => ({
   getControlsMock: vi.fn(),
   saveControlsMock: vi.fn(),
@@ -33,7 +34,11 @@ describe("Portfolio badge management", () => {
         professional_status: "available",
       },
     });
-    render(<PortfolioBadgeManagement />);
+    render(
+      <AdminLanguageProvider>
+        <PortfolioBadgeManagement />
+      </AdminLanguageProvider>,
+    );
 
     fireEvent.change(await screen.findByLabelText("Statut à afficher"), {
       target: { value: "available" },
@@ -65,7 +70,11 @@ describe("Portfolio badge management", () => {
         professional_status: null,
       },
     });
-    render(<PortfolioBadgeManagement />);
+    render(
+      <AdminLanguageProvider>
+        <PortfolioBadgeManagement />
+      </AdminLanguageProvider>,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: "Retirer le badge" }));
 
@@ -87,7 +96,11 @@ describe("Portfolio badge management", () => {
         professional_status: "freelance",
       },
     });
-    render(<PortfolioBadgeManagement />);
+    render(
+      <AdminLanguageProvider>
+        <PortfolioBadgeManagement />
+      </AdminLanguageProvider>,
+    );
 
     const status = await screen.findByText("Disponible en freelance", { selector: "p" });
     expect(status.classList.contains("professional-status-badge")).toBe(true);

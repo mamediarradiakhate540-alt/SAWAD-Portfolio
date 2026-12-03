@@ -26,7 +26,7 @@ export const defaultPortfolioCmsDocument: PortfolioCmsDocument = {
       },
       description: {
         fr: "Portfolio personnel de Mame Diarra DIAKHATÉ en design graphique, UI/UX et création audiovisuelle. SAWĀD est son identité créative.",
-        en: "Portfolio personnel de Mame Diarra DIAKHATÉ en design graphique, UI/UX et création audiovisuelle. SAWĀD est son identité créative.",
+        en: "Personal portfolio of Mame Diarra DIAKHATÉ in graphic design, UI/UX and audiovisual creation. SAWĀD is her creative identity.",
       },
       author: "Mame Diarra DIAKHATÉ",
     },

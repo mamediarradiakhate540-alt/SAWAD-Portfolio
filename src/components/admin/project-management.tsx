@@ -21,6 +21,7 @@ import {
 import { isStaticPortfolioMediaReferenceList } from "@/lib/static-media-references";
 import { ProjectMediaManager } from "@/components/admin/project-media-manager";
 import { PortfolioMediaLibrary } from "@/components/admin/portfolio-media-library";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   formatFileSize,
   getPortfolioMediaKind,
@@ -85,6 +86,7 @@ function ProjectListView({
   onOpenProject,
   onBackToDashboard,
 }: Pick<Props, "mode" | "onOpenProject" | "onBackToDashboard">) {
+  const { t } = useAdminLanguage();
   const [state, setState] = useState<ProjectListState>({ status: "loading" });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -233,18 +235,18 @@ function ProjectListView({
             onClick={onBackToDashboard}
             type="button"
           >
-            ← Tableau de bord
+            ← {t("Tableau de bord")}
           </button>
           <p className="mt-6 text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">
-            Gestion de contenu
+            {t("Gestion de contenu")}
           </p>
           <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">
-            {mode === "media" ? "Médias" : "Projets"}
+            {t(mode === "media" ? "Médias" : "Projets")}
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#E8E8E8]">
             {mode === "media"
-              ? "Choisissez un projet pour gérer ses images, vidéos, documents et métadonnées."
-              : "Consultation et gestion des projets enregistrés dans Supabase."}
+              ? t("Choisissez un projet pour gérer ses images, vidéos, documents et métadonnées.")
+              : t("Consultation et gestion des projets enregistrés dans Supabase.")}
           </p>
         </div>
         {mode === "projects" && (
@@ -257,8 +259,8 @@ function ProjectListView({
               variant="plain"
             >
               {importingStaticProjects
-                ? "Import des projets…"
-                : "Importer depuis le portfolio statique"}
+                ? t("Import des projets…")
+                : t("Importer depuis le portfolio statique")}
             </Button>
             <Button
               className="border border-[#FFFFFF] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -266,14 +268,13 @@ function ProjectListView({
               type="button"
               variant="plain"
             >
-              {showCreateForm ? "Fermer" : "+ Nouveau projet"}
+              {showCreateForm ? t("Fermer") : `+ ${t("Nouveau projet")}`}
             </Button>
           </div>
         )}
         {state.status === "ready" && (
           <p className="text-sm text-[#E8E8E8]" aria-live="polite">
-            {filteredProjects.length} résultat
-            {filteredProjects.length === 1 ? "" : "s"}
+            {filteredProjects.length} {t(filteredProjects.length === 1 ? "résultat" : "résultats")}
           </p>
         )}
       </div>
@@ -302,11 +303,11 @@ function ProjectListView({
               : "status"
           }
         >
-          <p>{importNotice.message}</p>
+          <p>{t(importNotice.message)}</p>
           {importNotice.status !== "error" && importNotice.errors.length > 0 && (
             <ul className="mt-3 list-disc pl-5">
               {importNotice.errors.map((error) => (
-                <li key={error}>{error}</li>
+                <li key={error}>{t(error)}</li>
               ))}
             </ul>
           )}
@@ -314,17 +315,17 @@ function ProjectListView({
       )}
       <div className="mt-8 grid gap-4 border border-[#6B6B6B] p-4 sm:grid-cols-[minmax(0,1fr)_14rem] sm:p-5">
         <label className="block text-sm">
-          <span className="mb-2 block">Rechercher par nom ou slug</span>
+          <span className="mb-2 block">{t("Rechercher par nom ou slug")}</span>
           <Input
             autoComplete="off"
             onChange={(event) => setSearch(event.currentTarget.value)}
-            placeholder="Nom du projet ou mon-projet"
+            placeholder={t("Nom du projet ou mon-projet")}
             type="search"
             value={search}
           />
         </label>
         <label className="block text-sm">
-          <span className="mb-2 block">Statut</span>
+          <span className="mb-2 block">{t("Statut")}</span>
           <select
             className="h-9 w-full border border-[#6B6B6B] bg-[#000000] px-3 text-sm text-[#FFFFFF] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#E8E8E8]"
             onChange={(event) => {
@@ -333,9 +334,9 @@ function ProjectListView({
             }}
             value={statusFilter}
           >
-            <option value="all">Tous</option>
-            <option value="draft">Brouillons</option>
-            <option value="published">Publiés</option>
+            <option value="all">{t("Tous")}</option>
+            <option value="draft">{t("Brouillons")}</option>
+            <option value="published">{t("Publiés")}</option>
           </select>
         </label>
       </div>
@@ -343,33 +344,33 @@ function ProjectListView({
       <div className="mt-6">
         {state.status === "loading" && (
           <p className="border border-[#6B6B6B] p-5 text-sm" role="status">
-            Chargement des projets…
+            {t("Chargement des projets…")}
           </p>
         )}
 
         {state.status === "error" && (
           <div className="border border-[#6B6B6B] p-5" role="alert">
-            <p className="text-sm">{state.message}</p>
+            <p className="text-sm">{t(state.message)}</p>
             <Button
               className="mt-4 border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
               onClick={() => setReloadKey((key) => key + 1)}
               type="button"
               variant="plain"
             >
-              Réessayer
+              {t("Réessayer")}
             </Button>
           </div>
         )}
 
         {state.status === "ready" && state.projects.length === 0 && (
           <p className="border border-[#6B6B6B] p-5 text-sm">
-            Supabase n’a retourné aucun projet pour cette session.
+            {t("Supabase n’a retourné aucun projet pour cette session.")}
           </p>
         )}
 
         {state.status === "ready" && state.projects.length > 0 && filteredProjects.length === 0 && (
           <p className="border border-[#6B6B6B] p-5 text-sm">
-            Aucun projet ne correspond à ces critères.
+            {t("Aucun projet ne correspond à ces critères.")}
           </p>
         )}
 
@@ -380,7 +381,7 @@ function ProjectListView({
                 <ProjectListCard
                   project={project}
                   onOpen={() => onOpenProject(project.id)}
-                  actionLabel={mode === "media" ? "Gérer les médias" : "Consulter le projet"}
+                  actionLabel={t(mode === "media" ? "Gérer les médias" : "Consulter le projet")}
                 />
               </li>
             ))}
@@ -400,6 +401,7 @@ function ProjectListCard({
   onOpen: () => void;
   actionLabel: string;
 }) {
+  const { t } = useAdminLanguage();
   const updatedAt = project.updated_at ?? project.created_at;
 
   return (
@@ -410,27 +412,31 @@ function ProjectListCard({
           <p className="mt-1 break-all font-mono text-xs text-[#E8E8E8]">{project.slug}</p>
         </div>
         <Badge className="border-[#6B6B6B] bg-transparent text-[#FFFFFF]" variant="outline">
-          {project.status === "published" ? "Publié" : "Brouillon"}
+          {t(project.status === "published" ? "Publié" : "Brouillon")}
         </Badge>
       </div>
 
       <dl className="mt-5 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {project.display_number !== null && (
           <div>
-            <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">Numéro</dt>
+            <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">{t("Numéro")}</dt>
             <dd className="mt-1">{project.display_number}</dd>
           </div>
         )}
         <div>
-          <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">Mise en avant</dt>
-          <dd className="mt-1">{project.is_featured ? "Oui" : "Non"}</dd>
+          <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">{t("Mise en avant")}</dt>
+          <dd className="mt-1">{t(project.is_featured ? "Oui" : "Non")}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">Créé / mis à jour</dt>
+          <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">
+            {t("Créé / mis à jour")}
+          </dt>
           <dd className="mt-1">{formatDate(updatedAt)}</dd>
         </div>
         <div className="sm:col-span-2 lg:col-span-3">
-          <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">Catégories associées</dt>
+          <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">
+            {t("Catégories associées")}
+          </dt>
           <dd className="mt-2">
             <CategoryList categories={project.categories} />
           </dd>
@@ -457,6 +463,7 @@ function ProjectDetailView({
 }: Pick<Props, "mode" | "projectId" | "onBackToProjects" | "onBackToDashboard"> & {
   projectId: string;
 }) {
+  const { t } = useAdminLanguage();
   const [state, setState] = useState<ProjectDetailState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
@@ -494,7 +501,7 @@ function ProjectDetailView({
 
   async function handleDelete() {
     const confirmed = window.confirm(
-      "Voulez-vous vraiment supprimer ce projet ? Cette action est irréversible.",
+      t("Voulez-vous vraiment supprimer ce projet ? Cette action est irréversible."),
     );
 
     if (!confirmed) {
@@ -537,7 +544,7 @@ function ProjectDetailView({
           onClick={onBackToDashboard}
           type="button"
         >
-          ← Tableau de bord
+          ← {t("Tableau de bord")}
         </button>
         <Button
           className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -545,36 +552,36 @@ function ProjectDetailView({
           type="button"
           variant="plain"
         >
-          {mode === "media" ? "← Retour aux médias" : "← Retour aux projets"}
+          {t(mode === "media" ? "← Retour aux médias" : "← Retour aux projets")}
         </Button>
       </div>
 
       {state.status === "loading" && (
         <p className="mt-8 border border-[#6B6B6B] p-5 text-sm" role="status">
-          Chargement du projet…
+          {t("Chargement du projet…")}
         </p>
       )}
 
       {state.status === "error" && (
         <p className="mt-8 border border-[#6B6B6B] p-5 text-sm" role="alert">
-          Les informations du projet n’ont pas pu être chargées.
+          {t("Les informations du projet n’ont pas pu être chargées.")}
         </p>
       )}
 
       {state.status === "not_found" && (
         <p className="mt-8 border border-[#6B6B6B] p-5 text-sm" role="alert">
-          Ce projet est introuvable ou n’est pas accessible.
+          {t("Ce projet est introuvable ou n’est pas accessible.")}
         </p>
       )}
 
       {actionError && (
         <p className="mt-6 border border-red-500 p-4 text-sm text-red-400" role="alert">
-          {actionError}
+          {t(actionError)}
         </p>
       )}
       {actionNotice && (
         <p className="mt-6 border border-[#6B6B6B] p-4 text-sm" role="status">
-          {actionNotice}
+          {t(actionNotice)}
         </p>
       )}
 
@@ -629,10 +636,13 @@ function ProjectDetails({
   deleting: boolean;
   onMediaUpdated: (message: string) => void;
 }) {
+  const { t } = useAdminLanguage();
   return (
     <article className="mt-8">
       {mediaOnly ? (
-        <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">Médias du projet</p>
+        <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">
+          {t("Médias du projet")}
+        </p>
       ) : (
         <div className="mb-6 flex flex-wrap gap-3">
           <Button
@@ -641,7 +651,7 @@ function ProjectDetails({
             type="button"
             variant="plain"
           >
-            Modifier le projet
+            {t("Modifier le projet")}
           </Button>
 
           <Button
@@ -651,12 +661,14 @@ function ProjectDetails({
             variant="plain"
             disabled={deleting}
           >
-            {deleting ? "Suppression…" : "Supprimer le projet"}
+            {t(deleting ? "Suppression…" : "Supprimer le projet")}
           </Button>
         </div>
       )}
       {!mediaOnly && (
-        <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">Détail du projet</p>
+        <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">
+          {t("Détail du projet")}
+        </p>
       )}
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -664,7 +676,7 @@ function ProjectDetails({
           <p className="mt-2 break-all font-mono text-sm text-[#E8E8E8]">{project.slug}</p>
         </div>
         <Badge className="border-[#6B6B6B] bg-transparent text-[#FFFFFF]" variant="outline">
-          {project.status === "published" ? "Publié" : "Brouillon"}
+          {t(project.status === "published" ? "Publié" : "Brouillon")}
         </Badge>
       </div>
 
@@ -673,7 +685,7 @@ function ProjectDetails({
           <DetailField label="ID" value={project.id} />
           <DetailField label="Numéro d’affichage" value={project.display_number} />
           <DetailField label="Ordre" value={String(project.sort_order)} />
-          <DetailField label="Mis en avant" value={project.is_featured ? "Oui" : "Non"} />
+          <DetailField label="Mis en avant" value={t(project.is_featured ? "Oui" : "Non")} />
           <DetailField label="Créé le" value={formatDate(project.created_at)} />
           <DetailField label="Mis à jour le" value={formatDate(project.updated_at)} />
           <DetailField label="Publié le" value={formatDate(project.published_at)} />
@@ -691,8 +703,9 @@ function ProjectDetails({
           <DataSection title="Détails">
             {isStaticPortfolioMediaReferenceList(project.details["static_media_references"]) && (
               <p className="mb-4 text-sm text-[#E8E8E8]">
-                Les références média locales sont conservées dans les détails. Les fichiers ne sont
-                pas hébergés dans Supabase Storage.
+                {t(
+                  "Les références média locales sont conservées dans les détails. Les fichiers ne sont pas hébergés dans Supabase Storage.",
+                )}
               </p>
             )}
             <StructuredProjectDetails details={project.details} />
@@ -710,26 +723,29 @@ function ProjectDetails({
 }
 
 function DetailField({ label, value }: { label: string; value: string | null }) {
+  const { t } = useAdminLanguage();
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">{label}</dt>
+      <dt className="text-xs uppercase tracking-wide text-[#E8E8E8]">{t(label)}</dt>
       <dd className="mt-1 break-words">{value ?? "—"}</dd>
     </div>
   );
 }
 
 function DataSection({ title, children }: { title: string; children: ReactNode }) {
+  const { t } = useAdminLanguage();
   return (
     <section className="mt-6 border border-[#E8E8E8] bg-[#FFFFFF] p-5 sm:p-6">
-      <h2 className="text-lg font-medium">{title}</h2>
+      <h2 className="text-lg font-medium">{t(title)}</h2>
       <div className="mt-4">{children}</div>
     </section>
   );
 }
 
 function CategoryList({ categories }: { categories: AdminProjectListItem["categories"] }) {
+  const { t } = useAdminLanguage();
   if (categories.length === 0) {
-    return <span className="text-sm text-[#E8E8E8]">Aucune catégorie</span>;
+    return <span className="text-sm text-[#E8E8E8]">{t("Aucune catégorie")}</span>;
   }
 
   return (
@@ -738,7 +754,7 @@ function CategoryList({ categories }: { categories: AdminProjectListItem["catego
         <li className="border border-[#E8E8E8] bg-[#FFFFFF] p-4" key={category.id}>
           <p className="text-xs uppercase tracking-wide text-[#6B6B6B]">{category.id}</p>
           {category.label === null ? (
-            <p className="mt-2 text-sm text-[#6B6B6B]">Libellé non accessible.</p>
+            <p className="mt-2 text-sm text-[#6B6B6B]">{t("Libellé non accessible.")}</p>
           ) : (
             <div className="mt-2">
               <JsonValue value={category.label} />
@@ -751,6 +767,7 @@ function CategoryList({ categories }: { categories: AdminProjectListItem["catego
 }
 
 function StructuredProjectDetails({ details }: { details: AdminProjectDetail["details"] }) {
+  const { t } = useAdminLanguage();
   const textFields = [
     ["Résumé narratif", "detailIntro"],
     ["Contexte", "context"],
@@ -771,7 +788,7 @@ function StructuredProjectDetails({ details }: { details: AdminProjectDetail["de
           const value = details[field];
           return (
             <div className="border-l-2 border-[#E8E8E8] pl-4" key={field}>
-              <dt className="text-xs uppercase tracking-wide text-[#6B6B6B]">{label}</dt>
+              <dt className="text-xs uppercase tracking-wide text-[#6B6B6B]">{t(label)}</dt>
               <dd className="mt-2 text-sm leading-6">
                 {isLocalizedTextValue(value) ? (
                   <span>
@@ -790,15 +807,15 @@ function StructuredProjectDetails({ details }: { details: AdminProjectDetail["de
       <div className="grid gap-4 sm:grid-cols-2">
         {listFields.map(([label, field]) => (
           <section key={field}>
-            <h3 className="text-xs uppercase tracking-wide text-[#6B6B6B]">{label}</h3>
+            <h3 className="text-xs uppercase tracking-wide text-[#6B6B6B]">{t(label)}</h3>
             {isLocalizedStringList(details[field]) ? (
               <dl className="mt-2 grid gap-2 text-sm">
                 <div>
-                  <dt className="font-medium">Français</dt>
+                  <dt className="font-medium">{t("Français")}</dt>
                   <dd>{details[field].fr.join(" · ") || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="font-medium">English</dt>
+                  <dt className="font-medium">{t("English")}</dt>
                   <dd>{details[field].en.join(" · ") || "—"}</dd>
                 </div>
               </dl>
@@ -812,7 +829,7 @@ function StructuredProjectDetails({ details }: { details: AdminProjectDetail["de
         {(["role", "missions", "tools"] as const).map((field) => (
           <section key={field}>
             <h3 className="text-xs uppercase tracking-wide text-[#6B6B6B]">
-              {field === "role" ? "Rôle" : field === "missions" ? "Missions" : "Outils"}
+              {t(field === "role" ? "Rôle" : field === "missions" ? "Missions" : "Outils")}
             </h3>
             {field === "role" && isLocalizedTextValue(details[field]) ? (
               <p className="mt-2 text-sm">
@@ -823,11 +840,11 @@ function StructuredProjectDetails({ details }: { details: AdminProjectDetail["de
             ) : isLocalizedStringList(details[field]) ? (
               <dl className="mt-2 grid gap-2 text-sm">
                 <div>
-                  <dt className="font-medium">Français</dt>
+                  <dt className="font-medium">{t("Français")}</dt>
                   <dd>{details[field].fr.join(" · ") || "—"}</dd>
                 </div>
                 <div>
-                  <dt className="font-medium">English</dt>
+                  <dt className="font-medium">{t("English")}</dt>
                   <dd>{details[field].en.join(" · ") || "—"}</dd>
                 </div>
               </dl>
@@ -842,6 +859,7 @@ function StructuredProjectDetails({ details }: { details: AdminProjectDetail["de
 }
 
 function JsonValue({ value }: { value: unknown }) {
+  const { t } = useAdminLanguage();
   if (value === null) {
     return <span className="text-sm text-[#E8E8E8]">null</span>;
   }
@@ -882,7 +900,7 @@ function JsonValue({ value }: { value: unknown }) {
     );
   }
 
-  return <span className="text-sm text-[#E8E8E8]">Valeur indisponible</span>;
+  return <span className="text-sm text-[#E8E8E8]">{t("Valeur indisponible")}</span>;
 }
 
 function formatDate(value: string | null): string {
@@ -1037,13 +1055,14 @@ function LocalizedTextFields({
   onChange: (value: LocalizedText) => void;
   required?: boolean;
 }) {
+  const { t } = useAdminLanguage();
   return (
     <fieldset className="grid gap-3">
-      <legend className="text-sm font-medium">{label}</legend>
+      <legend className="text-sm font-medium">{t(label)}</legend>
       <div className="grid gap-4 md:grid-cols-2">
         {(["fr", "en"] as const).map((language) => (
           <label className="grid gap-2 text-sm" key={language}>
-            {language === "fr" ? "Français" : "English"}
+            {t(language === "fr" ? "Français" : "English")}
             <textarea
               className="min-h-20 border border-[#6B6B6B] bg-transparent p-3"
               onChange={(event) => onChange({ ...value, [language]: event.currentTarget.value })}
@@ -1066,14 +1085,15 @@ function LocalizedListFields({
   value: Record<Language, string[]>;
   onChange: (value: Record<Language, string[]>) => void;
 }) {
+  const { t } = useAdminLanguage();
   return (
     <fieldset className="grid gap-3">
-      <legend className="text-sm font-medium">{label}</legend>
-      <p className="text-xs text-[#E8E8E8]">Saisissez un élément par ligne.</p>
+      <legend className="text-sm font-medium">{t(label)}</legend>
+      <p className="text-xs text-[#E8E8E8]">{t("Saisissez un élément par ligne.")}</p>
       <div className="grid gap-4 md:grid-cols-2">
         {(["fr", "en"] as const).map((language) => (
           <label className="grid gap-2 text-sm" key={language}>
-            {language === "fr" ? "Français" : "English"}
+            {t(language === "fr" ? "Français" : "English")}
             <textarea
               className="min-h-24 border border-[#6B6B6B] bg-transparent p-3"
               onChange={(event) =>
@@ -1101,67 +1121,68 @@ function ProjectDetailsFields({
   details: AdminProjectDetailsInput;
   onChange: (details: AdminProjectDetailsInput) => void;
 }) {
+  const { t } = useAdminLanguage();
   return (
     <fieldset className="grid gap-5 border border-[#6B6B6B] p-4 sm:p-5">
-      <legend className="px-2 text-base font-medium">Contenu détaillé bilingue</legend>
+      <legend className="px-2 text-base font-medium">{t("Contenu détaillé bilingue")}</legend>
       <LocalizedTextFields
-        label="Rôle dans le projet *"
+        label={t("Rôle dans le projet *")}
         onChange={(role) => onChange({ ...details, role })}
         required
         value={details.role}
       />
       <LocalizedListFields
-        label="Missions"
+        label={t("Missions")}
         onChange={(missions) => onChange({ ...details, missions })}
         value={details.missions}
       />
       <LocalizedListFields
-        label="Outils utilisés"
+        label={t("Outils utilisés")}
         onChange={(tools) => onChange({ ...details, tools })}
         value={details.tools}
       />
       <details className="border-t border-[#6B6B6B] pt-4">
         <summary className="cursor-pointer text-sm font-medium">
-          Champs éditoriaux complémentaires
+          {t("Champs éditoriaux complémentaires")}
         </summary>
         <div className="mt-5 grid gap-5">
           <LocalizedTextFields
-            label="Introduction détaillée"
+            label={t("Introduction détaillée")}
             onChange={(detailIntro) => onChange({ ...details, detailIntro })}
             value={details.detailIntro ?? { fr: "", en: "" }}
           />
           <LocalizedTextFields
-            label="Contexte"
+            label={t("Contexte")}
             onChange={(context) => onChange({ ...details, context })}
             value={details.context ?? { fr: "", en: "" }}
           />
           <LocalizedTextFields
-            label="Objectif"
+            label={t("Objectif")}
             onChange={(objective) => onChange({ ...details, objective })}
             value={details.objective ?? { fr: "", en: "" }}
           />
           <LocalizedTextFields
-            label="Problématique"
+            label={t("Problématique")}
             onChange={(problem) => onChange({ ...details, problem })}
             value={details.problem ?? { fr: "", en: "" }}
           />
           <LocalizedTextFields
-            label="Collaboration"
+            label={t("Collaboration")}
             onChange={(collaboration) => onChange({ ...details, collaboration })}
             value={details.collaboration ?? { fr: "", en: "" }}
           />
           <LocalizedListFields
-            label="Approche"
+            label={t("Approche")}
             onChange={(approach) => onChange({ ...details, approach })}
             value={details.approach ?? { fr: [], en: [] }}
           />
           <LocalizedListFields
-            label="Livrables"
+            label={t("Livrables")}
             onChange={(deliverables) => onChange({ ...details, deliverables })}
             value={details.deliverables ?? { fr: [], en: [] }}
           />
           <LocalizedTextFields
-            label="Résultats"
+            label={t("Résultats")}
             onChange={(results) => onChange({ ...details, results })}
             value={details.results ?? { fr: "", en: "" }}
           />
@@ -1180,6 +1201,7 @@ function CreateProjectForm({
   onCreated: (projectId: string) => void;
   nextSortOrder: number;
 }) {
+  const { t } = useAdminLanguage();
   const [categories, setCategories] = useState<AdminProjectCategory[]>([]);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -1366,16 +1388,16 @@ function CreateProjectForm({
 
   return (
     <section className="mt-8 border border-[#6B6B6B] p-5">
-      <h2 className="text-2xl font-semibold">Nouveau projet</h2>
+      <h2 className="text-2xl font-semibold">{t("Nouveau projet")}</h2>
 
       <form className="mt-6 grid gap-5" onSubmit={handleSubmit}>
         <label className="grid gap-2 text-sm">
-          Nom du projet *
+          {t("Nom du projet *")}
           <Input value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
 
         <label className="grid gap-2 text-sm">
-          Slug *
+          {t("Slug *")}
           <Input
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
@@ -1385,7 +1407,8 @@ function CreateProjectForm({
         </label>
 
         <label className="grid gap-2 text-sm">
-          Numéro d'affichage{status === "published" ? " *" : ""}
+          {t("Numéro d'affichage")}
+          {status === "published" ? " *" : ""}
           <Input
             inputMode="numeric"
             maxLength={4}
@@ -1398,7 +1421,7 @@ function CreateProjectForm({
         </label>
 
         <label className="grid gap-2 text-sm">
-          Résumé en français *
+          {t("Résumé en français *")}
           <textarea
             className="min-h-24 border border-[#6B6B6B] bg-transparent p-3"
             value={summaryFr}
@@ -1408,7 +1431,7 @@ function CreateProjectForm({
         </label>
 
         <label className="grid gap-2 text-sm">
-          Résumé en anglais *
+          {t("Résumé en anglais *")}
           <textarea
             className="min-h-24 border border-[#6B6B6B] bg-transparent p-3"
             value={summaryEn}
@@ -1420,16 +1443,17 @@ function CreateProjectForm({
         <ProjectDetailsFields details={details} onChange={setDetails} />
 
         <fieldset className="grid gap-3 border border-[#6B6B6B] p-4">
-          <legend className="px-2 text-sm">Médias du projet</legend>
+          <legend className="px-2 text-sm">{t("Médias du projet")}</legend>
           <div>
-            <h3 className="text-sm font-medium">Ajouter des fichiers au nouveau projet</h3>
+            <h3 className="text-sm font-medium">{t("Ajouter des fichiers au nouveau projet")}</h3>
             <p className="mt-1 text-sm text-[#333333]">
-              Choisissez une ou plusieurs images, vidéos ou PDF. Ils seront téléversés après la
-              création du projet dans le bucket privé.
+              {t(
+                "Choisissez une ou plusieurs images, vidéos ou PDF. Ils seront téléversés après la création du projet dans le bucket privé.",
+              )}
             </p>
           </div>
           <label className="grid gap-2 text-sm">
-            Fichiers médias à ajouter
+            {t("Fichiers médias à ajouter")}
             <Input
               accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/quicktime,video/webm,application/pdf"
               className="h-auto min-h-12 cursor-pointer border border-[#6B6B6B] bg-white p-2 text-sm file:mr-3 file:cursor-pointer file:border-0 file:bg-black file:px-3 file:py-2 file:text-white"
@@ -1451,7 +1475,7 @@ function CreateProjectForm({
                   key={`${file.name}-${file.lastModified}-${index}`}
                 >
                   <span className="break-all">
-                    {file.name} · {file.type || "type inconnu"} · {formatFileSize(file.size)}
+                    {file.name} · {file.type || t("type inconnu")} · {formatFileSize(file.size)}
                   </span>
                   <Button
                     disabled={saving}
@@ -1463,7 +1487,7 @@ function CreateProjectForm({
                     type="button"
                     variant="plain"
                   >
-                    Retirer
+                    {t("Retirer")}
                   </Button>
                 </li>
               ))}
@@ -1477,9 +1501,9 @@ function CreateProjectForm({
         </fieldset>
 
         <fieldset className="grid gap-3">
-          <legend className="text-sm">Catégories *</legend>
+          <legend className="text-sm">{t("Catégories *")}</legend>
 
-          {loadingCategories && <p>Chargement des catégories…</p>}
+          {loadingCategories && <p>{t("Chargement des catégories…")}</p>}
 
           {categories.map((category) => (
             <label className="flex items-center gap-3 text-sm" key={category.id}>
@@ -1498,12 +1522,14 @@ function CreateProjectForm({
             </label>
           ))}
           {!loadingCategories && categories.length === 0 && !error && (
-            <p className="text-sm text-[#E8E8E8]">Aucune catégorie active n’est disponible.</p>
+            <p className="text-sm text-[#E8E8E8]">
+              {t("Aucune catégorie active n’est disponible.")}
+            </p>
           )}
         </fieldset>
 
         <label className="grid max-w-xs gap-2 text-sm">
-          Ordre d’affichage *
+          {t("Ordre d’affichage *")}
           <Input
             min="0"
             onChange={(event) => setSortOrder(event.currentTarget.value)}
@@ -1519,32 +1545,32 @@ function CreateProjectForm({
             onChange={(event) => setIsFeatured(event.currentTarget.checked)}
             type="checkbox"
           />
-          Mettre ce projet en avant
+          {t("Mettre ce projet en avant")}
         </label>
 
         <label className="grid gap-2 text-sm">
-          Statut
+          {t("Statut")}
           <select
             className="h-10 border border-[#6B6B6B] bg-[#000000] px-3"
             value={status}
             onChange={(e) => setStatus(e.target.value === "published" ? "published" : "draft")}
           >
-            <option value="draft">Brouillon</option>
-            <option value="published">Publié</option>
+            <option value="draft">{t("Brouillon")}</option>
+            <option value="published">{t("Publié")}</option>
           </select>
         </label>
 
         {error && (
           <p className="text-sm text-red-400" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         {mediaUploadError && (
           <div className="grid gap-3 border border-amber-500 p-4 text-sm" role="alert">
-            <p>{mediaUploadError}</p>
+            <p>{t(mediaUploadError)}</p>
             {createdProjectId && (
               <Button onClick={() => onCreated(createdProjectId)} type="button" variant="plain">
-                Ouvrir le projet et terminer la gestion des médias
+                {t("Ouvrir le projet et terminer la gestion des médias")}
               </Button>
             )}
           </div>
@@ -1557,11 +1583,11 @@ function CreateProjectForm({
               saving || loadingCategories || categories.length === 0 || createdProjectId !== null
             }
           >
-            {saving ? uploadStatus || "Création…" : "Créer le projet"}
+            {saving ? uploadStatus || t("Création…") : t("Créer le projet")}
           </Button>
 
           <Button type="button" variant="plain" onClick={onCancel} disabled={saving}>
-            Annuler
+            {t("Annuler")}
           </Button>
         </div>
       </form>
@@ -1589,6 +1615,7 @@ function EditProjectForm({
   onUpdated: () => void;
   onMediaUpdated: (message: string) => void;
 }) {
+  const { t } = useAdminLanguage();
   const detailsCompatible = hasCompatibleProjectDetails(project.details);
   const [categories, setCategories] = useState<AdminProjectCategory[]>([]);
   const [name, setName] = useState(project.name);
@@ -1691,21 +1718,22 @@ function EditProjectForm({
 
   return (
     <section className="mt-8 border border-[#6B6B6B] p-5">
-      <h2 className="text-2xl font-semibold">Modifier le projet</h2>
+      <h2 className="text-2xl font-semibold">{t("Modifier le projet")}</h2>
 
       <form className="mt-6 grid gap-5" onSubmit={handleSubmit}>
         <label className="grid gap-2 text-sm">
-          Nom du projet *
+          {t("Nom du projet *")}
           <Input value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
 
         <label className="grid gap-2 text-sm">
-          Slug *
+          {t("Slug *")}
           <Input value={slug} onChange={(event) => setSlug(event.target.value)} required />
         </label>
 
         <label className="grid gap-2 text-sm">
-          Numéro d'affichage{status === "published" ? " *" : ""}
+          {t("Numéro d'affichage")}
+          {status === "published" ? " *" : ""}
           <Input
             inputMode="numeric"
             maxLength={4}
@@ -1718,7 +1746,7 @@ function EditProjectForm({
         </label>
 
         <label className="grid gap-2 text-sm">
-          Résumé en français *
+          {t("Résumé en français *")}
           <textarea
             className="min-h-24 border border-[#6B6B6B] bg-transparent p-3"
             value={summaryFr}
@@ -1728,7 +1756,7 @@ function EditProjectForm({
         </label>
 
         <label className="grid gap-2 text-sm">
-          Résumé en anglais *
+          {t("Résumé en anglais *")}
           <textarea
             className="min-h-24 border border-[#6B6B6B] bg-transparent p-3"
             value={summaryEn}
@@ -1743,15 +1771,16 @@ function EditProjectForm({
         </DataSection>
         {!detailsCompatible && (
           <p className="text-sm text-amber-300" role="alert">
-            Les détails actuels contiennent des champs ou un format non pris en charge. La
-            modification est bloquée pour éviter de perdre des données.
+            {t(
+              "Les détails actuels contiennent des champs ou un format non pris en charge. La modification est bloquée pour éviter de perdre des données.",
+            )}
           </p>
         )}
 
         <fieldset className="grid gap-3">
-          <legend className="text-sm">Catégories *</legend>
+          <legend className="text-sm">{t("Catégories *")}</legend>
 
-          {loadingCategories && <p>Chargement des catégories…</p>}
+          {loadingCategories && <p>{t("Chargement des catégories…")}</p>}
 
           {selectableCategories.map((category) => (
             <label className="flex items-center gap-3 text-sm" key={category.id}>
@@ -1767,16 +1796,19 @@ function EditProjectForm({
                 }
               />
               {category.id}
-              {inactiveCategoryIds.has(category.id) && " (inactif — retirer pour enregistrer)"}
+              {inactiveCategoryIds.has(category.id) &&
+                ` (${t("inactif — retirer pour enregistrer")})`}
             </label>
           ))}
           {!loadingCategories && selectableCategories.length === 0 && !error && (
-            <p className="text-sm text-[#E8E8E8]">Aucune catégorie active n’est disponible.</p>
+            <p className="text-sm text-[#E8E8E8]">
+              {t("Aucune catégorie active n’est disponible.")}
+            </p>
           )}
         </fieldset>
 
         <label className="grid max-w-xs gap-2 text-sm">
-          Ordre d’affichage *
+          {t("Ordre d’affichage *")}
           <Input
             min="0"
             onChange={(event) => setSortOrder(event.currentTarget.value)}
@@ -1787,7 +1819,7 @@ function EditProjectForm({
         </label>
 
         <label className="grid gap-2 text-sm">
-          Statut
+          {t("Statut")}
           <select
             className="h-10 border border-[#6B6B6B] bg-[#000000] px-3"
             value={status}
@@ -1795,8 +1827,8 @@ function EditProjectForm({
               setStatus(event.target.value === "published" ? "published" : "draft")
             }
           >
-            <option value="draft">Brouillon</option>
-            <option value="published">Publié</option>
+            <option value="draft">{t("Brouillon")}</option>
+            <option value="published">{t("Publié")}</option>
           </select>
         </label>
 
@@ -1806,22 +1838,22 @@ function EditProjectForm({
             checked={isFeatured}
             onChange={(event) => setIsFeatured(event.target.checked)}
           />
-          Mettre ce projet en avant
+          {t("Mettre ce projet en avant")}
         </label>
 
         {error && (
           <p className="text-sm text-red-400" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
 
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={saving || loadingCategories || !detailsCompatible}>
-            {saving ? "Enregistrement…" : "Enregistrer les modifications"}
+            {saving ? t("Enregistrement…") : t("Enregistrer les modifications")}
           </Button>
 
           <Button type="button" variant="plain" onClick={onCancel} disabled={saving}>
-            Annuler
+            {t("Annuler")}
           </Button>
         </div>
       </form>

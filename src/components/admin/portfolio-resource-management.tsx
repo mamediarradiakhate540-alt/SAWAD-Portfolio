@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   createAdminPortfolioResource,
   deleteAdminPortfolioResource,
@@ -94,10 +95,12 @@ function localize(fr: string, en: string): LocalizedText {
   return { fr: fr.trim(), en: en.trim() };
 }
 
-function dateLabel(value: string): string {
+function dateLabel(value: string, language: "fr" | "en"): string {
   const date = new Date(`${value}T00:00:00`);
   return Number.isFinite(date.getTime())
-    ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(date)
+    ? new Intl.DateTimeFormat(language === "fr" ? "fr-FR" : "en", { dateStyle: "long" }).format(
+        date,
+      )
     : "Date indisponible";
 }
 
@@ -107,6 +110,7 @@ function getResourceTypeLabel(type: PortfolioAdminResourceType): string {
 }
 
 export function PortfolioResourceManagement({ mode }: Props) {
+  const { language, t } = useAdminLanguage();
   const [page, setPage] = useState<PageState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
   const [editing, setEditing] = useState<PortfolioAdminResource | null>(null);
@@ -281,7 +285,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
   }
 
   async function handleDelete(resource: PortfolioAdminResource) {
-    if (!window.confirm(`Supprimer « ${resource.title.fr} » ?`)) return;
+    if (!window.confirm(`${t("Supprimer")} « ${resource.title.fr} » ?`)) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -317,13 +321,16 @@ export function PortfolioResourceManagement({ mode }: Props) {
 
   return (
     <section>
-      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">Gestion de contenu</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">
+        {t("Gestion de contenu")}
+      </p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
+          <h1 className="text-3xl font-semibold sm:text-4xl">{t(title)}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#E8E8E8]">
-            Les fiches sont stockées dans Supabase. Seules celles marquées « Publié » sont
-            récupérables par le site public.
+            {t(
+              "Les fiches sont stockées dans Supabase. Seules celles marquées « Publié » sont récupérables par le site public.",
+            )}
           </p>
         </div>
         <Button
@@ -333,7 +340,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
           type="button"
           variant="plain"
         >
-          + Ajouter
+          + {t("Ajouter")}
         </Button>
       </div>
 
@@ -342,25 +349,25 @@ export function PortfolioResourceManagement({ mode }: Props) {
           className="mt-5 border border-[#6B6B6B] p-4 text-sm"
           role={message.kind === "error" ? "alert" : "status"}
         >
-          {message.text}
+          {t(message.text)}
         </p>
       )}
 
       {page.status === "loading" && (
         <p className="mt-6 border border-[#6B6B6B] p-5 text-sm" role="status">
-          Chargement des contenus…
+          {t("Chargement des contenus…")}
         </p>
       )}
       {page.status === "error" && (
         <div className="mt-6 border border-[#6B6B6B] p-5" role="alert">
-          <p>{page.message}</p>
+          <p>{t(page.message)}</p>
           <Button
             className="mt-4 border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
             onClick={() => setReloadKey((key) => key + 1)}
             type="button"
             variant="plain"
           >
-            Réessayer
+            {t("Réessayer")}
           </Button>
         </div>
       )}
@@ -368,11 +375,11 @@ export function PortfolioResourceManagement({ mode }: Props) {
       {formOpen && (
         <form className="mt-6 grid gap-5 border border-[#6B6B6B] p-5" onSubmit={handleSubmit}>
           <h2 className="text-xl font-medium">
-            {editing ? "Modifier la fiche" : "Nouvelle fiche"}
+            {t(editing ? "Modifier la fiche" : "Nouvelle fiche")}
           </h2>
           {mode === "learning" && (
             <label className="grid gap-2 text-sm">
-              Type
+              {t("Type")}
               <select
                 className="h-10 border border-[#6B6B6B] bg-black px-3"
                 onChange={(event) => {
@@ -385,13 +392,13 @@ export function PortfolioResourceManagement({ mode }: Props) {
                 }}
                 value={form.resource_type}
               >
-                <option value="course">Cours / support pédagogique</option>
-                <option value="resource">Ressource externe</option>
+                <option value="course">{t("Cours / support pédagogique")}</option>
+                <option value="resource">{t("Ressource externe")}</option>
               </select>
             </label>
           )}
           <label className="grid gap-2 text-sm">
-            Titre — français *
+            {t("Titre — français *")}
             <Input
               maxLength={240}
               onChange={(event) => {
@@ -403,7 +410,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
             />
           </label>
           <label className="grid gap-2 text-sm">
-            Titre — anglais *
+            {t("Titre — anglais *")}
             <Input
               maxLength={240}
               onChange={(event) => {
@@ -415,7 +422,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
             />
           </label>
           <label className="grid gap-2 text-sm">
-            Description — français
+            {t("Description — français")}
             <textarea
               className="min-h-24 border border-[#6B6B6B] bg-transparent p-3"
               onChange={(event) => {
@@ -426,7 +433,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
             />
           </label>
           <label className="grid gap-2 text-sm">
-            Description — anglais
+            {t("Description — anglais")}
             <textarea
               className="min-h-24 border border-[#6B6B6B] bg-transparent p-3"
               onChange={(event) => {
@@ -441,7 +448,9 @@ export function PortfolioResourceManagement({ mode }: Props) {
             <>
               {(["module", "topic", "competency"] as const).map((field) => (
                 <label className="grid gap-2 text-sm" key={field}>
-                  {field === "module" ? "Module" : field === "topic" ? "Thématique" : "Compétence"}
+                  {t(
+                    field === "module" ? "Module" : field === "topic" ? "Thématique" : "Compétence",
+                  )}
                   <Input
                     maxLength={120}
                     onChange={(event) => {
@@ -453,7 +462,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                 </label>
               ))}
               <label className="grid gap-2 text-sm">
-                URL externe (YouTube, article, tutoriel ou plateforme)
+                {t("URL externe (YouTube, article, tutoriel ou plateforme)")}
                 <Input
                   onChange={(event) => {
                     const externalUrl = event.currentTarget.value;
@@ -468,7 +477,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
           ) : (
             <>
               <label className="grid gap-2 text-sm">
-                Organisme émetteur *
+                {t("Organisme émetteur *")}
                 <Input
                   maxLength={160}
                   onChange={(event) => {
@@ -480,7 +489,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                 />
               </label>
               <label className="grid gap-2 text-sm">
-                Date d’obtention *
+                {t("Date d’obtention *")}
                 <Input
                   onChange={(event) => {
                     const obtainedAt = event.currentTarget.value;
@@ -492,7 +501,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                 />
               </label>
               <label className="grid gap-2 text-sm">
-                Lien de vérification (facultatif)
+                {t("Lien de vérification (facultatif)")}
                 <Input
                   onChange={(event) => {
                     const verificationUrl = event.currentTarget.value;
@@ -511,7 +520,9 @@ export function PortfolioResourceManagement({ mode }: Props) {
 
           {form.objectPath && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span className="break-all">Fichier : {form.fileLabel || form.objectPath}</span>
+              <span className="break-all">
+                {t("Fichier")} : {form.fileLabel || form.objectPath}
+              </span>
               {editing?.signed_url && (
                 <a
                   className="underline underline-offset-4"
@@ -519,7 +530,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Consulter
+                  {t("Consulter")}
                 </a>
               )}
               <Button
@@ -530,14 +541,14 @@ export function PortfolioResourceManagement({ mode }: Props) {
                 type="button"
                 variant="plain"
               >
-                Retirer le fichier
+                {t("Retirer le fichier")}
               </Button>
             </div>
           )}
           <label className="grid gap-2 text-sm">
             {mode === "certifications"
-              ? "Importer le certificat (PDF ou image)"
-              : "Importer un support"}
+              ? t("Importer le certificat (PDF ou image)")
+              : t("Importer un support")}
             <Input
               accept={
                 mode === "certifications"
@@ -566,11 +577,11 @@ export function PortfolioResourceManagement({ mode }: Props) {
               }}
               type="checkbox"
             />
-            Publier sur le portfolio public
+            {t("Publier sur le portfolio public")}
           </label>
           {progress !== null && (
             <p className="text-sm" role="status">
-              Téléversement : {progress} %
+              {t("Téléversement")} : {progress} %
             </p>
           )}
           <div className="flex flex-wrap gap-3">
@@ -580,7 +591,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
               type="submit"
               variant="plain"
             >
-              {busy ? "Enregistrement…" : "Enregistrer"}
+              {busy ? t("Enregistrement…") : t("Enregistrer")}
             </Button>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -593,7 +604,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
               type="button"
               variant="plain"
             >
-              Annuler
+              {t("Annuler")}
             </Button>
           </div>
         </form>
@@ -602,19 +613,21 @@ export function PortfolioResourceManagement({ mode }: Props) {
       {page.status === "ready" && (
         <section className="mt-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-medium">Contenus enregistrés ({resources.length})</h2>
+            <h2 className="text-xl font-medium">
+              {t("Contenus enregistrés")} ({resources.length})
+            </h2>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
               onClick={() => setReloadKey((key) => key + 1)}
               type="button"
               variant="plain"
             >
-              Actualiser
+              {t("Actualiser")}
             </Button>
           </div>
           {resources.length === 0 ? (
             <p className="border border-[#6B6B6B] p-5 text-sm">
-              Aucun contenu enregistré. Les données existantes ne sont pas remplacées.
+              {t("Aucun contenu enregistré. Les données existantes ne sont pas remplacées.")}
             </p>
           ) : (
             <ul className="grid gap-4">
@@ -623,13 +636,13 @@ export function PortfolioResourceManagement({ mode }: Props) {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-xs uppercase tracking-wide text-[#E8E8E8]">
-                        {getResourceTypeLabel(resource.resource_type)}
+                        {t(getResourceTypeLabel(resource.resource_type))}
                       </p>
                       <h3 className="mt-1 break-words text-lg font-medium">{resource.title.fr}</h3>
                       <p className="mt-1 break-words text-sm text-[#E8E8E8]">{resource.title.en}</p>
                     </div>
                     <span className="border border-[#6B6B6B] px-3 py-1 text-xs">
-                      {resource.is_published ? "Publié" : "Brouillon"}
+                      {t(resource.is_published ? "Publié" : "Brouillon")}
                     </span>
                   </div>
                   {resource.description?.fr && (
@@ -638,7 +651,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                   {resource.resource_type === "certification" ? (
                     <p className="mt-3 text-sm text-[#E8E8E8]">
                       {resource.issuer} ·{" "}
-                      {resource.obtained_at ? dateLabel(resource.obtained_at) : ""}
+                      {resource.obtained_at ? dateLabel(resource.obtained_at, language) : ""}
                     </p>
                   ) : (
                     <p className="mt-3 text-sm text-[#E8E8E8]">
@@ -655,7 +668,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                         rel="noreferrer"
                         target="_blank"
                       >
-                        Ouvrir le fichier
+                        {t("Ouvrir le fichier")}
                       </a>
                     )}
                     {resource.external_url && (
@@ -665,7 +678,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                         rel="noreferrer"
                         target="_blank"
                       >
-                        Ouvrir le lien
+                        {t("Ouvrir le lien")}
                       </a>
                     )}
                     {resource.verification_url && (
@@ -675,7 +688,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                         rel="noreferrer"
                         target="_blank"
                       >
-                        Vérifier
+                        {t("Vérifier")}
                       </a>
                     )}
                   </div>
@@ -687,7 +700,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                       type="button"
                       variant="plain"
                     >
-                      Modifier
+                      {t("Modifier")}
                     </Button>
                     <Button
                       className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -696,7 +709,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                       type="button"
                       variant="plain"
                     >
-                      Supprimer
+                      {t("Supprimer")}
                     </Button>
                   </div>
                 </li>

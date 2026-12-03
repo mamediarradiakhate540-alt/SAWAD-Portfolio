@@ -9,6 +9,8 @@ import { PortfolioSiteControlsManagement } from "@/components/admin/portfolio-si
 import { PortfolioProfileManagement } from "@/components/admin/portfolio-profile-management";
 import { PortfolioBadgeManagement } from "@/components/admin/portfolio-badge-management";
 import { PortfolioMessageInbox } from "@/components/admin/portfolio-message-inbox";
+import { PortfolioAnalyticsDashboard } from "@/components/admin/portfolio-analytics-dashboard";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   PortfolioContentManagement,
   type PortfolioCmsSection,
@@ -41,6 +43,7 @@ export const Route = createFileRoute("/admin/")({
       section === "messages" ||
       section === "profile" ||
       section === "badge" ||
+      section === "analytics" ||
       isCmsSection(section)
         ? { section }
         : {}),
@@ -110,6 +113,9 @@ function AdminDashboard() {
   if (section === "messages") {
     return <PortfolioMessageInbox />;
   }
+  if (section === "analytics") {
+    return <PortfolioAnalyticsDashboard />;
+  }
 
   return (
     <div>
@@ -142,6 +148,7 @@ function AdminDashboardOverview({
     section: "learning" | "certifications" | "profile" | "badge" | "maintenance",
   ) => Promise<void>;
 }) {
+  const { language, t } = useAdminLanguage();
   const [state, setState] = useState<DashboardState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -178,12 +185,12 @@ function AdminDashboardOverview({
 
   return (
     <section>
-      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">Vue d’ensemble</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">{t("Vue d’ensemble")}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold sm:text-4xl">Tableau de bord</h1>
+          <h1 className="text-3xl font-semibold sm:text-4xl">{t("Tableau de bord")}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#E8E8E8]">
-            Statistiques et activité chargées depuis les contenus Supabase.
+            {t("Statistiques et activité chargées depuis les contenus Supabase.")}
           </p>
         </div>
         <Button
@@ -192,25 +199,25 @@ function AdminDashboardOverview({
           type="button"
           variant="plain"
         >
-          Gérer les projets
+          {t("Gérer les projets")}
         </Button>
       </div>
 
       {state.status === "loading" && (
         <p className="mt-8 border border-[#6B6B6B] p-5 text-sm" role="status">
-          Chargement des indicateurs…
+          {t("Chargement des indicateurs…")}
         </p>
       )}
       {state.status === "error" && (
         <div className="mt-8 border border-[#6B6B6B] p-5" role="alert">
-          <p className="text-sm">{state.message}</p>
+          <p className="text-sm">{t(state.message)}</p>
           <Button
             className="mt-4 border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
             onClick={() => setReloadKey((key) => key + 1)}
             type="button"
             variant="plain"
           >
-            Réessayer
+            {t("Réessayer")}
           </Button>
         </div>
       )}
@@ -224,7 +231,7 @@ function AdminDashboardOverview({
               type="button"
               variant="plain"
             >
-              Modifier l’accueil
+              {t("Modifier l’accueil")}
             </Button>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -232,7 +239,7 @@ function AdminDashboardOverview({
               type="button"
               variant="plain"
             >
-              Contact et réseaux
+              {t("Contact et réseaux")}
             </Button>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -240,7 +247,7 @@ function AdminDashboardOverview({
               type="button"
               variant="plain"
             >
-              Paramètres du site
+              {t("Paramètres du site")}
             </Button>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -248,7 +255,7 @@ function AdminDashboardOverview({
               type="button"
               variant="plain"
             >
-              Cours et ressources
+              {t("Cours et ressources")}
             </Button>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -256,7 +263,7 @@ function AdminDashboardOverview({
               type="button"
               variant="plain"
             >
-              Certifications
+              {t("Certifications")}
             </Button>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -264,7 +271,7 @@ function AdminDashboardOverview({
               type="button"
               variant="plain"
             >
-              Mon profil
+              {t("Mon profil")}
             </Button>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -272,7 +279,7 @@ function AdminDashboardOverview({
               type="button"
               variant="plain"
             >
-              Badge professionnel
+              {t("Badge professionnel")}
             </Button>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -280,7 +287,7 @@ function AdminDashboardOverview({
               type="button"
               variant="plain"
             >
-              Maintenance
+              {t("Maintenance")}
             </Button>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -293,7 +300,7 @@ function AdminDashboardOverview({
               { label: "Médias de projet", value: state.snapshot.media },
             ].map((stat) => (
               <article className="border border-[#6B6B6B] p-5 sm:p-6" key={stat.label}>
-                <p className="text-xs uppercase tracking-wide text-[#E8E8E8]">{stat.label}</p>
+                <p className="text-xs uppercase tracking-wide text-[#E8E8E8]">{t(stat.label)}</p>
                 <p className="mt-4 font-display text-4xl font-semibold">{stat.value}</p>
               </article>
             ))}
@@ -302,9 +309,9 @@ function AdminDashboardOverview({
           <section className="mt-10 border border-[#6B6B6B]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#6B6B6B] p-5">
               <div>
-                <h2 className="text-xl font-medium">Activité récente</h2>
+                <h2 className="text-xl font-medium">{t("Activité récente")}</h2>
                 <p className="mt-1 text-sm text-[#E8E8E8]">
-                  Projets et ressources classés par dernière mise à jour.
+                  {t("Projets et ressources classés par dernière mise à jour.")}
                 </p>
               </div>
               <Button
@@ -313,12 +320,12 @@ function AdminDashboardOverview({
                 type="button"
                 variant="plain"
               >
-                Tous les projets
+                {t("Tous les projets")}
               </Button>
             </div>
             {state.snapshot.recent.length === 0 ? (
               <p className="p-5 text-sm text-[#E8E8E8]">
-                Aucun contenu enregistré n’a été retourné par Supabase.
+                {t("Aucun contenu enregistré n’a été retourné par Supabase.")}
               </p>
             ) : (
               <ul className="divide-y divide-[#6B6B6B]">
@@ -331,12 +338,12 @@ function AdminDashboardOverview({
                       <p className="break-words font-medium">{item.title}</p>
                       <p className="mt-1 text-xs text-[#E8E8E8]">
                         {item.type === "project"
-                          ? "Projet"
+                          ? t("Projet")
                           : item.type === "certification"
-                            ? "Certification"
+                            ? t("Certification")
                             : item.type === "course"
-                              ? "Cours"
-                              : "Ressource"}
+                              ? t("Cours")
+                              : t("Ressource")}
                       </p>
                     </div>
                     <div className="flex items-center gap-4">
@@ -344,10 +351,10 @@ function AdminDashboardOverview({
                         className="border-[#6B6B6B] bg-transparent text-[#FFFFFF]"
                         variant="outline"
                       >
-                        {item.status === "published" ? "Publié" : "Brouillon"}
+                        {item.status === "published" ? t("Publié") : t("Brouillon")}
                       </Badge>
                       <span className="text-xs text-[#E8E8E8]">
-                        {formatDashboardDate(item.updated_at)}
+                        {formatDashboardDate(item.updated_at, language)}
                       </span>
                       {item.type === "project" && (
                         <Button
@@ -356,7 +363,7 @@ function AdminDashboardOverview({
                           type="button"
                           variant="plain"
                         >
-                          Ouvrir
+                          {t("Ouvrir")}
                         </Button>
                       )}
                     </div>
@@ -371,9 +378,9 @@ function AdminDashboardOverview({
   );
 }
 
-function formatDashboardDate(value: string | null): string {
-  if (!value) return "Date non renseignée";
+function formatDashboardDate(value: string | null, language: "fr" | "en"): string {
+  if (!value) return language === "fr" ? "Date non renseignée" : "Date not provided";
   const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return "Date indisponible";
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(timestamp);
+  if (!Number.isFinite(timestamp)) return language === "fr" ? "Date indisponible" : "Date unavailable";
+  return new Intl.DateTimeFormat(language === "fr" ? "fr-FR" : "en", { dateStyle: "medium" }).format(timestamp);
 }

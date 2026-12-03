@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   getAdminPortfolioMediaBucket,
   listAdminPortfolioMediaLibrary,
@@ -99,6 +100,7 @@ export function PortfolioMediaLibrary({
   onOpenProject: (projectId: string) => void;
   onBackToDashboard: () => void;
 }) {
+  const { t } = useAdminLanguage();
   const [state, setState] = useState<LibraryState>({ status: "loading" });
   const [projects, setProjects] = useState<AdminProjectListItem[]>([]);
   const [projectsError, setProjectsError] = useState("");
@@ -363,15 +365,14 @@ export function PortfolioMediaLibrary({
         onClick={onBackToDashboard}
         type="button"
       >
-        ← Tableau de bord
+        ← {t("Tableau de bord")}
       </button>
-      <p className="mt-6 text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">Gestion de contenu</p>
+      <p className="mt-6 text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">{t("Gestion de contenu")}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold sm:text-4xl">Bibliothèque de médias</h1>
+          <h1 className="text-3xl font-semibold sm:text-4xl">{t("Bibliothèque de médias")}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#E8E8E8]">
-            Les fichiers privés sont associés à leurs références dans <code>media_assets</code>. Les
-            liens d’aperçu sont signés et renouvelés automatiquement.
+            {t("Les fichiers privés sont associés à leurs références dans media_assets. Les liens d’aperçu sont signés et renouvelés automatiquement.")}
           </p>
         </div>
         <Button
@@ -380,35 +381,34 @@ export function PortfolioMediaLibrary({
           type="button"
           variant="plain"
         >
-          Actualiser les aperçus
+          {t("Actualiser les aperçus")}
         </Button>
       </div>
 
       <section className="mt-6 border border-[#6B6B6B] p-5 sm:p-6">
-        <h2 className="text-xl font-medium">Ajouter un média</h2>
+        <h2 className="text-xl font-medium">{t("Ajouter un média")}</h2>
         <p className="mt-2 text-sm leading-6 text-[#E8E8E8]">
-          Sélectionnez le projet de rattachement. Les fichiers de profil sont stockés comme rôles
-          dédiés et ne sont pas ajoutés à la galerie publique du projet.
+          {t("Sélectionnez le projet de rattachement. Les fichiers de profil sont stockés comme rôles dédiés et ne sont pas ajoutés à la galerie publique du projet.")}
         </p>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <label className="grid gap-2 text-sm">
-            Projet de rattachement
+            {t("Projet de rattachement")}
             <select
               className="min-h-11 border border-[#6B6B6B] bg-black px-3 text-white"
               disabled={uploading || projects.length === 0}
               onChange={(event) => setSelectedProjectId(event.currentTarget.value)}
               value={selectedProjectId}
             >
-              <option value="">Choisir un projet</option>
+              <option value="">{t("Choisir un projet")}</option>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
-                  {project.name} · {project.status === "published" ? "Publié" : "Brouillon"}
+                  {project.name} · {t(project.status === "published" ? "Publié" : "Brouillon")}
                 </option>
               ))}
             </select>
           </label>
           <label className="grid gap-2 text-sm">
-            Type de média
+            {t("Type de média")}
             <select
               className="min-h-11 border border-[#6B6B6B] bg-black px-3 text-white"
               disabled={uploading}
@@ -417,13 +417,13 @@ export function PortfolioMediaLibrary({
             >
               {Object.entries(roleLabels).map(([role, label]) => (
                 <option key={role} value={role}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
           </label>
           <label className="grid gap-2 text-sm md:col-span-2">
-            Fichier depuis votre ordinateur
+            {t("Fichier depuis votre ordinateur")}
             <Input
               accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/quicktime,video/webm,application/pdf"
               disabled={uploading}
@@ -435,18 +435,18 @@ export function PortfolioMediaLibrary({
         </div>
         {projectsError && (
           <p className="mt-3 text-sm text-red-600" role="alert">
-            {projectsError}
+            {t(projectsError)}
           </p>
         )}
         {projects.length === 0 && !projectsError && (
           <p className="mt-3 text-sm text-[#E8E8E8]">
-            Un projet doit exister avant de pouvoir rattacher un fichier au stockage.
+            {t("Un projet doit exister avant de pouvoir rattacher un fichier au stockage.")}
           </p>
         )}
         {uploading && (
           <div className="mt-4 grid gap-2" role="status" aria-live="polite">
             <div className="flex justify-between text-sm">
-              <span>{selectedFile?.name ?? "Téléversement"}</span>
+              <span>{selectedFile?.name ?? t("Téléversement")}</span>
               <span>{progress}%</span>
             </div>
             <progress className="h-2 w-full accent-[#172A46]" max={100} value={progress} />
@@ -459,14 +459,14 @@ export function PortfolioMediaLibrary({
           type="button"
           variant="editorial"
         >
-          {uploading ? "Téléversement en cours…" : "Téléverser le média"}
+          {t(uploading ? "Téléversement en cours…" : "Téléverser le média")}
         </Button>
         {notice && (
           <p
             className={`mt-4 border border-[#6B6B6B] p-3 text-sm ${notice.kind === "error" ? "text-red-600" : "text-[#000000]"}`}
             role={notice.kind === "error" ? "alert" : "status"}
           >
-            {notice.message}
+            {t(notice.message)}
           </p>
         )}
       </section>
@@ -474,7 +474,7 @@ export function PortfolioMediaLibrary({
       {state.status === "ready" && (
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           <label className="grid gap-2 text-sm">
-            Rechercher un média
+            {t("Rechercher un média")}
             <Input
               onChange={(event) => setQuery(event.currentTarget.value)}
               type="search"
@@ -482,26 +482,26 @@ export function PortfolioMediaLibrary({
             />
           </label>
           <label className="grid gap-2 text-sm">
-            Type
+            {t("Type")}
             <select
               className="min-h-11 border border-[#6B6B6B] bg-black px-3 text-white"
               onChange={(event) => setKindFilter(event.currentTarget.value as MediaKindFilter)}
               value={kindFilter}
             >
-              <option value="all">Tous les formats</option>
-              <option value="image">Images</option>
-              <option value="video">Vidéos</option>
+              <option value="all">{t("Tous les formats")}</option>
+              <option value="image">{t("Images")}</option>
+              <option value="video">{t("Vidéos")}</option>
               <option value="pdf">PDF</option>
             </select>
           </label>
           <label className="grid gap-2 text-sm">
-            Projet
+            {t("Projet")}
             <select
               className="min-h-11 border border-[#6B6B6B] bg-black px-3 text-white"
               onChange={(event) => setProjectFilter(event.currentTarget.value)}
               value={projectFilter}
             >
-              <option value="all">Tous les projets</option>
+              <option value="all">{t("Tous les projets")}</option>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}
@@ -514,34 +514,34 @@ export function PortfolioMediaLibrary({
 
       {state.status === "loading" && (
         <p className="mt-6 border border-[#6B6B6B] p-5 text-sm" role="status">
-          Chargement des médias et renouvellement des aperçus signés…
+          {t("Chargement des médias et renouvellement des aperçus signés…")}
         </p>
       )}
       {state.status === "error" && (
         <div className="mt-6 border border-[#6B6B6B] p-5" role="alert">
-          <p>{state.message}</p>
+          <p>{t(state.message)}</p>
           <Button
             className="mt-4 border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
             onClick={() => setReloadKey((key) => key + 1)}
             type="button"
             variant="plain"
           >
-            Réessayer
+            {t("Réessayer")}
           </Button>
         </div>
       )}
       {state.status === "ready" && state.storageWarning && (
         <p className="mt-6 border border-[#E8E8E8] p-4 text-sm" role="alert">
-          {state.storageWarning}
+          {t(state.storageWarning)}
         </p>
       )}
       {state.status === "ready" && state.storageItems.length > 0 && (
         <section className="mt-6">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <h2 className="text-xl font-medium">Objets présents dans Storage</h2>
+              <h2 className="text-xl font-medium">{t("Objets présents dans Storage")}</h2>
               <p className="mt-1 text-sm text-[#000000]">
-                {state.storageItems.length} objet(s) récupéré(s) directement depuis le bucket privé.
+                {state.storageItems.length} {t("objet(s) récupéré(s) directement depuis le bucket privé.")}
               </p>
             </div>
           </div>
@@ -568,20 +568,20 @@ export function PortfolioMediaLibrary({
                         rel="noreferrer"
                         target="_blank"
                       >
-                        Ouvrir l’objet
+                        {t("Ouvrir l’objet")}
                       </a>
                     ) : (
-                      <p className="px-4 text-center text-sm">URL signée indisponible</p>
+                      <p className="px-4 text-center text-sm">{t("URL signée indisponible")}</p>
                     )}
                   </div>
                   <h3 className="mt-4 break-words text-sm font-medium">{item.name}</h3>
                   <p className="mt-1 text-xs text-[#000000]">
-                    {item.kind}
+                    {t(item.kind)}
                     {item.size !== null ? ` · ${formatFileSize(item.size)}` : ""}
                   </p>
-                  <p className="mt-2 break-all text-xs">Chemin : {item.objectPath}</p>
+                  <p className="mt-2 break-all text-xs">{t("Chemin")} : {item.objectPath}</p>
                   <p className="mt-2 text-xs text-[#000000]">
-                    Cet objet n’est pas encore référencé dans media_assets.
+                    {t("Cet objet n’est pas encore référencé dans media_assets.")}
                   </p>
                 </li>
               ))}
@@ -592,9 +592,9 @@ export function PortfolioMediaLibrary({
         <p className="mt-6 border border-[#6B6B6B] p-5 text-sm">
           {state.items.length === 0 && state.storageItems.length === 0
             ? state.storageReadSucceeded
-              ? "Aucun média n’a été retrouvé dans media_assets ni dans le listing du bucket."
-              : "Aucune référence média n’a été trouvée et le listing du bucket n’a pas pu être confirmé. Consultez le diagnostic ci-dessus."
-            : "Aucun média ne correspond aux filtres."}
+              ? t("Aucun média n’a été retrouvé dans media_assets ni dans le listing du bucket.")
+              : t("Aucune référence média n’a été trouvée et le listing du bucket n’a pas pu être confirmé. Consultez le diagnostic ci-dessus.")
+            : t("Aucun média ne correspond aux filtres.")}
         </p>
       )}
       {state.status === "ready" && items.length > 0 && (
@@ -609,7 +609,7 @@ export function PortfolioMediaLibrary({
                 <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[#172A46]">
                   {previewError || !item.media.signed_url ? (
                     <p className="px-4 text-center text-sm">
-                      Aperçu indisponible. Actualisez les liens signés.
+                      {t("Aperçu indisponible. Actualisez les liens signés.")}
                     </p>
                   ) : item.media.kind === "image" ? (
                     <img
@@ -642,18 +642,18 @@ export function PortfolioMediaLibrary({
                       rel="noreferrer"
                       target="_blank"
                     >
-                      Ouvrir le PDF
+                      {t("Ouvrir le PDF")}
                     </a>
                   )}
                 </div>
                 <h3 className="mt-4 break-words text-sm font-medium">{name}</h3>
                 <p className="mt-1 text-xs text-[#E8E8E8]">
-                  {roleLabels[item.media.role as LibraryUploadRole] ?? item.media.role} ·{" "}
-                  {item.media.kind}
+                  {t(roleLabels[item.media.role as LibraryUploadRole] ?? item.media.role)} ·{" "}
+                  {t(item.media.kind)}
                   {typeof fileSize === "number" ? ` · ${formatFileSize(fileSize)}` : ""}
                 </p>
                 <p className="mt-1 break-words text-xs text-[#E8E8E8]">
-                  Projet : {item.projectName} ({item.projectSlug})
+                  {t("Projet")} : {item.projectName} ({item.projectSlug})
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button
@@ -662,7 +662,7 @@ export function PortfolioMediaLibrary({
                     type="button"
                     variant="plain"
                   >
-                    {isExpanded ? "Masquer les détails" : "Détails"}
+                    {t(isExpanded ? "Masquer les détails" : "Détails")}
                   </Button>
                   <Button
                     className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -671,7 +671,7 @@ export function PortfolioMediaLibrary({
                     type="button"
                     variant="plain"
                   >
-                    Copier le lien temporaire
+                    {t("Copier le lien temporaire")}
                   </Button>
                   <Button
                     className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -679,7 +679,7 @@ export function PortfolioMediaLibrary({
                     type="button"
                     variant="plain"
                   >
-                    Copier le chemin
+                    {t("Copier le chemin")}
                   </Button>
                   <Button
                     className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -687,32 +687,31 @@ export function PortfolioMediaLibrary({
                     type="button"
                     variant="plain"
                   >
-                    Réutiliser / gérer
+                    {t("Réutiliser / gérer")}
                   </Button>
                 </div>
                 {isExpanded && (
                   <dl className="mt-4 grid gap-3 border-t border-[#6B6B6B] pt-4 text-xs">
                     <div>
-                      <dt className="font-medium">Chemin Storage</dt>
+                      <dt className="font-medium">{t("Chemin Storage")}</dt>
                       <dd className="mt-1 break-all">{item.media.object_path}</dd>
                     </div>
                     <div>
-                      <dt className="font-medium">Bucket</dt>
-                      <dd className="mt-1">sawad-portfolio-media · privé</dd>
+                      <dt className="font-medium">{t("Bucket")}</dt>
+                      <dd className="mt-1">sawad-portfolio-media · {t("privé")}</dd>
                     </div>
                     <div>
-                      <dt className="font-medium">Libellé</dt>
-                      <dd className="mt-1">{readLabel(item.media.label) || "Non renseigné"}</dd>
+                      <dt className="font-medium">{t("Libellé")}</dt>
+                      <dd className="mt-1">{readLabel(item.media.label) || t("Non renseigné")}</dd>
                     </div>
                     <div>
-                      <dt className="font-medium">Visibilité du média</dt>
+                      <dt className="font-medium">{t("Visibilité du média")}</dt>
                       <dd className="mt-1">
-                        {item.media.is_public ? "Public signé" : "Admin seulement"}
+                        {t(item.media.is_public ? "Public signé" : "Admin seulement")}
                       </dd>
                     </div>
                     <p className="text-[#6B6B6B]">
-                      L’URL copiée est un jeton signé temporaire (1 h), pas une URL publique
-                      permanente.
+                      {t("L’URL copiée est un jeton signé temporaire (1 h), pas une URL publique permanente.")}
                     </p>
                   </dl>
                 )}

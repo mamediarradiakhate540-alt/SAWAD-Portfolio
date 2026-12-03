@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   getAdminPortfolioSiteControls,
   saveAdminPortfolioSiteControls,
@@ -13,6 +14,7 @@ type State =
   | { status: "ready"; controls: PortfolioSiteControls; notice: string };
 
 export function PortfolioSiteControlsManagement() {
+  const { t } = useAdminLanguage();
   const [state, setState] = useState<State>({ status: "loading" });
   const [saving, setSaving] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -73,27 +75,31 @@ export function PortfolioSiteControlsManagement() {
 
   return (
     <section>
-      <p className="text-xs uppercase tracking-[0.16em] text-[#6B6B6B]">Disponibilité publique</p>
-      <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Maintenance</h1>
+      <p className="text-xs uppercase tracking-[0.16em] text-[#6B6B6B]">
+        {t("Disponibilité publique")}
+      </p>
+      <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{t("Maintenance")}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-[#E8E8E8]">
-        Le mode maintenance bloque les pages visiteurs et conserve l’accès à l’espace Administration.
+        {t(
+          "Le mode maintenance bloque les pages visiteurs et conserve l’accès à l’espace Administration.",
+        )}
       </p>
 
       {state.status === "loading" && (
         <p className="mt-6 border border-[#6B6B6B] p-5 text-sm" role="status">
-          Chargement des réglages…
+          {t("Chargement des réglages…")}
         </p>
       )}
       {state.status === "error" && (
         <div className="mt-6 border border-[#6B6B6B] p-5" role="alert">
-          <p>{state.message}</p>
+          <p>{t(state.message)}</p>
           <Button
             className="mt-4 border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
             onClick={() => setReloadKey((key) => key + 1)}
             type="button"
             variant="plain"
           >
-            Réessayer
+            {t("Réessayer")}
           </Button>
         </div>
       )}
@@ -102,11 +108,11 @@ export function PortfolioSiteControlsManagement() {
           <section className="border border-[#E8E8E8] bg-[#FFFFFF] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-medium">État actuel</h2>
+                <h2 className="text-xl font-medium">{t("État actuel")}</h2>
                 <p className="mt-2 text-sm text-[#6B6B6B]">
                   {state.controls.maintenance_enabled
-                    ? "Maintenance activée : les visiteurs voient l’écran dédié."
-                    : "Le portfolio public est normalement accessible."}
+                    ? t("Maintenance activée : les visiteurs voient l’écran dédié.")
+                    : t("Le portfolio public est normalement accessible.")}
                 </p>
               </div>
               <span
@@ -116,7 +122,7 @@ export function PortfolioSiteControlsManagement() {
                     : "border-[#E8E8E8] bg-[#FFFFFF] text-[#000000]"
                 }`}
               >
-                {state.controls.maintenance_enabled ? "ACTIVÉ" : "DÉSACTIVÉ"}
+                {t(state.controls.maintenance_enabled ? "ACTIVÉ" : "DÉSACTIVÉ")}
               </span>
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-4">
@@ -131,8 +137,12 @@ export function PortfolioSiteControlsManagement() {
                   const nextEnabled = !state.controls.maintenance_enabled;
                   const confirmed = window.confirm(
                     nextEnabled
-                      ? "Activer le mode maintenance ? Les visiteurs verront l’écran de maintenance."
-                      : "Désactiver le mode maintenance ? Le portfolio redeviendra accessible aux visiteurs.",
+                      ? t(
+                          "Activer le mode maintenance ? Les visiteurs verront l’écran de maintenance.",
+                        )
+                      : t(
+                          "Désactiver le mode maintenance ? Le portfolio redeviendra accessible aux visiteurs.",
+                        ),
                   );
                   if (!confirmed) return;
                   void save({
@@ -144,10 +154,10 @@ export function PortfolioSiteControlsManagement() {
                 variant="plain"
               >
                 {saving
-                  ? "Enregistrement…"
+                  ? t("Enregistrement…")
                   : state.controls.maintenance_enabled
-                    ? "Désactiver la maintenance"
-                    : "Activer la maintenance"}
+                    ? t("Désactiver la maintenance")
+                    : t("Activer la maintenance")}
               </Button>
             </div>
           </section>

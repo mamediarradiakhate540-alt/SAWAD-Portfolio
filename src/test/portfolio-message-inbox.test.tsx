@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AdminLanguageProvider } from "@/components/admin/admin-language";
 const { listMessagesMock, updateStatusMock } = vi.hoisted(() => ({
   listMessagesMock: vi.fn(),
   updateStatusMock: vi.fn(),
@@ -45,7 +46,11 @@ describe("Portfolio message inbox", () => {
       return Promise.resolve({ ok: true });
     });
 
-    render(<PortfolioMessageInbox />);
+    render(
+      <AdminLanguageProvider>
+        <PortfolioMessageInbox />
+      </AdminLanguageProvider>,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: /Demande de projet/ }));
 
@@ -87,7 +92,11 @@ describe("Portfolio message inbox", () => {
       return Promise.resolve({ ok: true });
     });
 
-    render(<PortfolioMessageInbox />);
+    render(
+      <AdminLanguageProvider>
+        <PortfolioMessageInbox />
+      </AdminLanguageProvider>,
+    );
     fireEvent.click(await screen.findByRole("button", { name: /Demande de projet/ }));
     const archiveButton = await screen.findByRole("button", { name: "Archiver" });
     await waitFor(() => expect(archiveButton).not.toBeDisabled());
@@ -112,7 +121,11 @@ describe("Portfolio message inbox", () => {
       unreadCount: 0,
       hasMore: false,
     });
-    render(<PortfolioMessageInbox />);
+    render(
+      <AdminLanguageProvider>
+        <PortfolioMessageInbox />
+      </AdminLanguageProvider>,
+    );
 
     fireEvent.change(
       await screen.findByRole("searchbox", { name: "Rechercher par nom, e-mail ou sujet" }),

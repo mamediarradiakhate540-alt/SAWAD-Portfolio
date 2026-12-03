@@ -17,6 +17,7 @@ import {
   usePortfolioSiteControls,
 } from "./shell";
 import { ProjectPannableImage } from "./project-pannable-image";
+import { trackPortfolioEvent } from "@/lib/portfolio-analytics-client";
 import {
   projects,
   type DocumentAttachment,
@@ -283,6 +284,13 @@ function ProjectGrid({
                 className="project-card-title"
                 to="/projets/$slug"
                 params={{ slug: project.slug }}
+                onClick={() =>
+                  void trackPortfolioEvent(
+                    "project_click",
+                    window.location.pathname,
+                    project.slug,
+                  )
+                }
               >
                 <h3>{project.name}</h3>
               </Link>
@@ -292,6 +300,13 @@ function ProjectGrid({
               to="/projets/$slug"
               params={{ slug: project.slug }}
               className="project-card-cta"
+              onClick={() =>
+                void trackPortfolioEvent(
+                  "project_click",
+                  window.location.pathname,
+                  project.slug,
+                )
+              }
               aria-label={`${pages[language].projects.discover}: ${project.name}`}
             >
               <span>{pages[language].projects.discover}</span>
@@ -358,14 +373,25 @@ export function HomePage({
               </Link>
             </Button>
             <Button variant="plain" className="hero-contact-button" asChild>
-              <Link to="/contact">
+              <Link
+                to="/contact"
+                onClick={() =>
+                  void trackPortfolioEvent("contact_click", window.location.pathname)
+                }
+              >
                 {content.contactCta}
                 <ArrowUpRight aria-hidden="true" />
               </Link>
             </Button>
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="plain" className="hero-contact-button">
+                <Button
+                  variant="plain"
+                  className="hero-contact-button"
+                  onClick={() =>
+                    void trackPortfolioEvent("cv_view", window.location.pathname)
+                  }
+                >
                   {content.cvViewCta}
                   <Eye aria-hidden="true" />
                 </Button>
@@ -380,7 +406,14 @@ export function HomePage({
                 <iframe src={site.media.cv} title={content.cvViewerTitle} />
               </DialogContent>
             </Dialog>
-            <a className="hero-cv-link" href={site.media.cv} download>
+            <a
+              className="hero-cv-link"
+              href={site.media.cv}
+              download
+              onClick={() =>
+                void trackPortfolioEvent("cv_download", window.location.pathname)
+              }
+            >
               {content.cvCta}
               <Download aria-hidden="true" />
             </a>
@@ -461,7 +494,11 @@ export function HomePage({
           <p className="eyebrow">05 · {pages[language].navigation.contact}</p>
           <h2>{contact.title}</h2>
           <p>{contact.introduction}</p>
-          <Link to="/contact" className="text-link">
+          <Link
+            to="/contact"
+            className="text-link"
+            onClick={() => void trackPortfolioEvent("contact_click", window.location.pathname)}
+          >
             {content.contactCta}
             <ArrowUpRight aria-hidden="true" />
           </Link>
@@ -492,7 +529,10 @@ export function AboutPage() {
             <p key={paragraph}>{paragraph}</p>
           ))}
           <Button variant="editorial" asChild>
-            <Link to="/contact">
+            <Link
+              to="/contact"
+              onClick={() => void trackPortfolioEvent("contact_click", window.location.pathname)}
+            >
               {content.contactCta}
               <ArrowUpRight aria-hidden="true" />
             </Link>
@@ -725,6 +765,11 @@ export function ProjectPage({ result }: { result: ProjectPageData }) {
     } else if (result.status === "rejected") {
       console.error("The published Supabase project could not be adapted.");
     } else {
+      void trackPortfolioEvent(
+        "project_view",
+        `/projets/${result.project.slug}`,
+        result.project.slug,
+      );
       if (result.navigationUnavailable) {
         console.error("Published Supabase projects are unavailable for project navigation.");
       }
@@ -1034,7 +1079,13 @@ export function ContactPage() {
         <p className="page-lead">{content.introduction}</p>
         <div className="contact-details">
           <span className="eyebrow">{content.emailLabel}</span>
-          <a className="contact-email-link" href={`mailto:${site.contact.email}`}>
+          <a
+            className="contact-email-link"
+            href={`mailto:${site.contact.email}`}
+            onClick={() =>
+              void trackPortfolioEvent("contact_click", window.location.pathname)
+            }
+          >
             {site.contact.email}
           </a>
           <span className="eyebrow">{content.socialLabel}</span>

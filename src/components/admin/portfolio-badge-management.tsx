@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   getAdminPortfolioSiteControls,
   saveAdminPortfolioSiteControls,
@@ -21,6 +22,7 @@ type BadgeState =
   | { status: "ready"; controls: PortfolioSiteControls; notice: string };
 
 export function PortfolioBadgeManagement() {
+  const { t } = useAdminLanguage();
   const [state, setState] = useState<BadgeState>({ status: "loading" });
   const [saving, setSaving] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -74,8 +76,8 @@ export function PortfolioBadgeManagement() {
         controls: reloaded.controls,
         notice:
           reloaded.controls.professional_status === null
-            ? "Le badge professionnel a été retiré."
-            : `Le badge « ${statusLabels[reloaded.controls.professional_status]} » est enregistré.`,
+            ? t("Le badge professionnel a été retiré.")
+            : `${t("Le statut du badge est enregistré :")} ${t(statusLabels[reloaded.controls.professional_status])}`,
       });
     } catch {
       setState({
@@ -89,48 +91,54 @@ export function PortfolioBadgeManagement() {
 
   return (
     <section>
-      <p className="text-xs uppercase tracking-[0.16em] text-[#000000]">Situation publique</p>
-      <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Badge professionnel</h1>
+      <p className="text-xs uppercase tracking-[0.16em] text-[#000000]">
+        {t("Situation publique")}
+      </p>
+      <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{t("Badge professionnel")}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-[#000000]">
-        Choisissez le statut affiché sur l’accueil du portfolio ou retirez complètement le badge.
+        {t(
+          "Choisissez le statut affiché sur l’accueil du portfolio ou retirez complètement le badge.",
+        )}
       </p>
 
       {state.status === "loading" && (
         <p className="mt-6 border border-[#E8E8E8] p-5 text-sm" role="status">
-          Chargement du badge…
+          {t("Chargement du badge…")}
         </p>
       )}
       {state.status === "error" && (
         <div className="mt-6 border border-[#E8E8E8] p-5" role="alert">
-          <p>{state.message}</p>
+          <p>{t(state.message)}</p>
           <Button
             className="mt-4 border border-[#000000] text-[#000000]"
             onClick={() => setReloadKey((key) => key + 1)}
             type="button"
             variant="plain"
           >
-            Réessayer
+            {t("Réessayer")}
           </Button>
         </div>
       )}
       {state.status === "ready" && (
         <div className="mt-6 grid gap-6">
           <section className="border border-[#E8E8E8] bg-[#FFFFFF] p-5 sm:p-6">
-            <h2 className="text-xl font-medium">Situation actuelle</h2>
+            <h2 className="text-xl font-medium">{t("Situation actuelle")}</h2>
             <div className="mt-4 flex min-h-24 items-center">
               {state.controls.professional_status ? (
                 <p
                   className="professional-status-badge"
                   data-status={state.controls.professional_status}
                 >
-                  {statusLabels[state.controls.professional_status]}
+                  {t(statusLabels[state.controls.professional_status])}
                 </p>
               ) : (
-                <p className="text-sm text-[#000000]">Aucun badge n’est actuellement affiché.</p>
+                <p className="text-sm text-[#000000]">
+                  {t("Aucun badge n’est actuellement affiché.")}
+                </p>
               )}
             </div>
             <label className="grid max-w-xl gap-2 text-sm">
-              Statut à afficher
+              {t("Statut à afficher")}
               <select
                 className="min-h-11 border border-[#000000] bg-[#FFFFFF] px-3 text-[#000000]"
                 disabled={saving}
@@ -152,10 +160,10 @@ export function PortfolioBadgeManagement() {
                 }}
                 value={state.controls.professional_status ?? ""}
               >
-                <option value="">Aucun badge</option>
+                <option value="">{t("Aucun badge")}</option>
                 {Object.entries(statusLabels).map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
               </select>
@@ -168,7 +176,7 @@ export function PortfolioBadgeManagement() {
                 type="button"
                 variant="plain"
               >
-                {saving ? "Enregistrement…" : "Enregistrer le badge"}
+                {saving ? t("Enregistrement…") : t("Enregistrer le badge")}
               </Button>
               <Button
                 className="border border-[#000000] bg-[#FFFFFF] text-[#000000]"
@@ -177,7 +185,7 @@ export function PortfolioBadgeManagement() {
                 type="button"
                 variant="plain"
               >
-                Retirer le badge
+                {t("Retirer le badge")}
               </Button>
             </div>
           </section>

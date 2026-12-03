@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   clonePortfolioCmsDocument,
   defaultPortfolioCmsDocument,
@@ -74,6 +75,7 @@ function profileAssetUrl(
 }
 
 export function PortfolioProfileManagement() {
+  const { t } = useAdminLanguage();
   const [state, setState] = useState<State>({ status: "loading" });
   const [saving, setSaving] = useState(false);
   const [uploadingRole, setUploadingRole] = useState<ProfileAssetRole | null>(null);
@@ -346,16 +348,16 @@ export function PortfolioProfileManagement() {
   if (state.status === "loading") {
     return (
       <p className="border border-[#6B6B6B] p-5 text-sm" role="status">
-        Chargement du profil…
+        {t("Chargement du profil…")}
       </p>
     );
   }
   if (state.status === "error") {
     return (
       <section>
-        <h1 className="text-3xl font-semibold">Mon profil</h1>
+        <h1 className="text-3xl font-semibold">{t("Mon profil")}</h1>
         <p className="mt-6 border border-[#6B6B6B] p-5 text-sm" role="alert">
-          {state.message}
+          {t(state.message)}
         </p>
         <Button
           className="mt-4 border border-[#6B6B6B] text-[#FFFFFF]"
@@ -363,7 +365,7 @@ export function PortfolioProfileManagement() {
           type="button"
           variant="plain"
         >
-          Réessayer
+          {t("Réessayer")}
         </Button>
       </section>
     );
@@ -383,13 +385,14 @@ export function PortfolioProfileManagement() {
 
   return (
     <section>
-      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">Profil public</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">{t("Profil public")}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold sm:text-4xl">Mon profil</h1>
+          <h1 className="text-3xl font-semibold sm:text-4xl">{t("Mon profil")}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#E8E8E8]">
-            Ces données utilisent le CMS existant. Enregistrez le brouillon puis publiez-le pour les
-            rendre visibles.
+            {t(
+              "Ces données utilisent le CMS existant. Enregistrez le brouillon puis publiez-le pour les rendre visibles.",
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -400,7 +403,7 @@ export function PortfolioProfileManagement() {
             type="submit"
             variant="plain"
           >
-            Enregistrer le brouillon
+            {t("Enregistrer le brouillon")}
           </Button>
           <Button
             className="bg-[#000000] text-[#FFFFFF]"
@@ -409,7 +412,7 @@ export function PortfolioProfileManagement() {
             type="button"
             variant="editorial"
           >
-            Publier le profil
+            {t("Publier le profil")}
           </Button>
         </div>
       </div>
@@ -422,11 +425,13 @@ export function PortfolioProfileManagement() {
         <fieldset className="grid gap-6" disabled={saving || Boolean(uploadingRole)}>
           <section className="grid gap-5 border border-[#6B6B6B] p-5 sm:p-6">
             <div>
-              <h2 className="text-xl font-medium">Identité et titre professionnel</h2>
-              <p className="mt-1 text-sm text-[#E8E8E8]">Affichés sur l’accueil du portfolio.</p>
+              <h2 className="text-xl font-medium">{t("Identité et titre professionnel")}</h2>
+              <p className="mt-1 text-sm text-[#E8E8E8]">
+                {t("Affichés sur l’accueil du portfolio.")}
+              </p>
             </div>
             <LocalizedTextFields
-              label="Prénom"
+              label={t("Prénom")}
               onChange={(value) =>
                 editDocument((current) => ({
                   ...current,
@@ -446,7 +451,7 @@ export function PortfolioProfileManagement() {
               value={{ fr: document.pages.fr.home.firstName, en: document.pages.en.home.firstName }}
             />
             <LocalizedTextFields
-              label="Nom"
+              label={t("Nom")}
               onChange={(value) =>
                 editDocument((current) => ({
                   ...current,
@@ -466,7 +471,7 @@ export function PortfolioProfileManagement() {
               value={{ fr: document.pages.fr.home.lastName, en: document.pages.en.home.lastName }}
             />
             <LocalizedTextFields
-              label="Titre professionnel"
+              label={t("Titre professionnel")}
               onChange={(value) =>
                 editDocument((current) => ({
                   ...current,
@@ -484,13 +489,13 @@ export function PortfolioProfileManagement() {
 
           <section className="grid gap-5 border border-[#6B6B6B] p-5 sm:p-6">
             <div>
-              <h2 className="text-xl font-medium">Présentation et biographie</h2>
+              <h2 className="text-xl font-medium">{t("Présentation et biographie")}</h2>
               <p className="mt-1 text-sm text-[#E8E8E8]">
-                La présentation est affichée sur l’accueil et la page À propos.
+                {t("La présentation est affichée sur l’accueil et la page À propos.")}
               </p>
             </div>
             <LocalizedTextFields
-              label="Présentation de l’accueil"
+              label={t("Présentation de l’accueil")}
               multiline
               onChange={(value) =>
                 editDocument((current) => ({
@@ -514,7 +519,7 @@ export function PortfolioProfileManagement() {
               }}
             />
             <LocalizedTextFields
-              label="Biographie (un paragraphe par ligne vide)"
+              label={t("Biographie (un paragraphe par ligne vide)")}
               multiline
               onChange={(value) =>
                 editDocument((current) => ({
@@ -553,10 +558,11 @@ export function PortfolioProfileManagement() {
 
           <section className="grid gap-5 border border-[#6B6B6B] p-5 sm:p-6">
             <div>
-              <h2 className="text-xl font-medium">Photo et CV</h2>
+              <h2 className="text-xl font-medium">{t("Photo et CV")}</h2>
               <p className="mt-1 text-sm text-[#E8E8E8]">
-                Les fichiers privés sont référencés dans le CMS et leurs liens sont renouvelés à
-                chaque lecture publique.
+                {t(
+                  "Les fichiers privés sont référencés dans le CMS et leurs liens sont renouvelés à chaque lecture publique.",
+                )}
               </p>
             </div>
             <ProfileAssetField
@@ -594,8 +600,8 @@ export function PortfolioProfileManagement() {
                 <div className="flex justify-between text-sm">
                   <span>
                     {uploadingRole === "profile_photo"
-                      ? "Téléversement de la photo"
-                      : "Téléversement du CV"}
+                      ? t("Téléversement de la photo")
+                      : t("Téléversement du CV")}
                   </span>
                   <span>{uploadProgress}%</span>
                 </div>
@@ -620,13 +626,13 @@ export function PortfolioProfileManagement() {
 
           <section className="grid gap-5 border border-[#6B6B6B] p-5 sm:p-6">
             <div>
-              <h2 className="text-xl font-medium">Coordonnées et réseaux sociaux</h2>
+              <h2 className="text-xl font-medium">{t("Coordonnées et réseaux sociaux")}</h2>
               <p className="mt-1 text-sm text-[#E8E8E8]">
-                Les coordonnées actives sont visibles dans la rubrique Contact publique.
+                {t("Les coordonnées actives sont visibles dans la rubrique Contact publique.")}
               </p>
             </div>
             <label className="grid max-w-xl gap-2 text-sm">
-              E-mail professionnel
+              {t("E-mail professionnel")}
               <Input
                 autoComplete="email"
                 maxLength={320}
@@ -643,7 +649,7 @@ export function PortfolioProfileManagement() {
               />
             </label>
             <label className="grid max-w-xl gap-2 text-sm">
-              Numéro WhatsApp
+              {t("Numéro WhatsApp")}
               <Input
                 maxLength={40}
                 onChange={(event) => {
@@ -663,7 +669,7 @@ export function PortfolioProfileManagement() {
                   key={profile.id}
                 >
                   <label className="grid gap-2 text-sm">
-                    Nom du réseau
+                    {t("Nom du réseau")}
                     <Input
                       onChange={(event) => {
                         const label = event.currentTarget.value;
@@ -716,7 +722,7 @@ export function PortfolioProfileManagement() {
                       }}
                       type="checkbox"
                     />
-                    Afficher ce lien sur le portfolio public
+                    {t("Afficher ce lien sur le portfolio public")}
                   </label>
                 </div>
               ))}
@@ -726,7 +732,7 @@ export function PortfolioProfileManagement() {
       </form>
 
       <section className="mt-6 border border-[#6B6B6B] p-5 sm:p-6">
-        <h2 className="text-xl font-medium">Aperçu du profil public</h2>
+        <h2 className="text-xl font-medium"> {t("Aperçu du profil public")}</h2>
         <div className="mt-4 grid gap-5 sm:grid-cols-[12rem_minmax(0,1fr)]">
           {selectedPhoto ? (
             <img
@@ -736,7 +742,7 @@ export function PortfolioProfileManagement() {
             />
           ) : (
             <p className="flex aspect-square max-w-48 items-center justify-center border border-[#6B6B6B] p-4 text-sm">
-              Aperçu photo indisponible
+              {t("Aperçu photo indisponible")}
             </p>
           )}
           <div className="grid content-start gap-2">
@@ -751,7 +757,7 @@ export function PortfolioProfileManagement() {
               target="_blank"
               rel="noreferrer"
             >
-              {selectedCv ? "Consulter le CV" : "Aperçu du CV indisponible"}
+              {t(selectedCv ? "Consulter le CV" : "Aperçu du CV indisponible")}
             </a>
             <a className="w-fit underline" href={`mailto:${document.site.contact.email}`}>
               {document.site.contact.email}
@@ -765,7 +771,7 @@ export function PortfolioProfileManagement() {
           className={`mt-5 border border-[#6B6B6B] p-4 text-sm ${state.notice.kind === "error" ? "text-red-600" : "text-[#000000]"}`}
           role={state.notice.kind === "error" ? "alert" : "status"}
         >
-          {state.notice.message}
+          {t(state.notice.message)}
         </p>
       )}
     </section>
@@ -785,13 +791,14 @@ function LocalizedTextFields({
   multiline?: boolean;
   required?: boolean;
 }) {
+  const { t } = useAdminLanguage();
   return (
     <fieldset className="grid gap-3">
       <legend className="text-sm font-medium">{label}</legend>
       <div className="grid gap-4 md:grid-cols-2">
         {(["fr", "en"] as const).map((language) => (
           <label className="grid gap-2 text-sm" key={language}>
-            {language === "fr" ? "Français" : "English"}
+            {t(language === "fr" ? "Français" : "English")}
             {multiline ? (
               <textarea
                 className="min-h-24 border border-[#6B6B6B] bg-black p-3 text-white"
@@ -838,27 +845,28 @@ function ProfileAssetField({
   signedAssets: AdminPortfolioMediaLibraryItem[];
   uploading: boolean;
 }) {
+  const { t } = useAdminLanguage();
   const referenceId = parsePortfolioMediaReference(currentValue);
   return (
     <div className="grid gap-3 border-t border-[#6B6B6B] pt-4">
-      <h3 className="font-medium">{label}</h3>
+      <h3 className="font-medium">{t(label)}</h3>
       {previewUrl && label.startsWith("Photo") ? (
         <img
-          alt="Aperçu du portrait"
+          alt={t("Aperçu du portrait")}
           className="aspect-square w-36 border border-[#6B6B6B] object-cover"
           src={previewUrl}
         />
       ) : previewUrl && referenceId ? (
         <p className="text-sm">
-          Fichier signé prêt.{" "}
+          {t("Fichier signé prêt.")}{" "}
           <a className="underline" href={previewUrl} rel="noreferrer" target="_blank">
-            Ouvrir le fichier
+            {t("Ouvrir le fichier")}
           </a>
         </p>
       ) : null}
       {referenceId ? (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-xs text-[#6B6B6B]">Média privé lié par référence CMS.</p>
+          <p className="text-xs text-[#6B6B6B]">{t("Média privé lié par référence CMS.")}</p>
           <Button
             className="border border-[#6B6B6B] text-[#FFFFFF]"
             onClick={() =>
@@ -871,12 +879,12 @@ function ProfileAssetField({
             type="button"
             variant="plain"
           >
-            Restaurer le fichier par défaut
+            {t("Restaurer le fichier par défaut")}
           </Button>
         </div>
       ) : (
         <label className="grid max-w-xl gap-2 text-sm">
-          URL actuelle
+          {t("URL actuelle")}
           <Input
             onChange={(event) => {
               const url = event.currentTarget.value;
@@ -888,7 +896,7 @@ function ProfileAssetField({
         </label>
       )}
       <label className="grid max-w-xl gap-2 text-sm">
-        Utiliser un fichier déjà téléversé
+        {t("Utiliser un fichier déjà téléversé")}
         <select
           className="min-h-11 border border-[#6B6B6B] bg-black px-3 text-white"
           onChange={(event) => {
@@ -897,7 +905,7 @@ function ProfileAssetField({
           }}
           value={referenceId ?? ""}
         >
-          <option value="">Sélectionner un média</option>
+          <option value="">{t("Sélectionner un média")}</option>
           {signedAssets.map((item) => (
             <option key={item.media.id} value={item.media.id}>
               {readLabel(item.media.label) ||
@@ -909,7 +917,7 @@ function ProfileAssetField({
         </select>
       </label>
       <label className="grid max-w-xl gap-2 text-sm">
-        Téléverser depuis l’ordinateur
+        {t("Téléverser depuis l’ordinateur")}
         <Input
           accept={accept}
           disabled={uploading}

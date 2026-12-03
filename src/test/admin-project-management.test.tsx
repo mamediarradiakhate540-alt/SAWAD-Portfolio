@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render as testingLibraryRender,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -42,6 +49,11 @@ vi.mock("@/lib/supabase/media-upload-client", () => ({
 }));
 
 import { ProjectManagement } from "@/components/admin/project-management";
+import { AdminLanguageProvider } from "@/components/admin/admin-language";
+
+function render(ui: ReactElement) {
+  return testingLibraryRender(<AdminLanguageProvider>{ui}</AdminLanguageProvider>);
+}
 
 const projects = [
   {
@@ -102,6 +114,7 @@ describe("ProjectManagement", () => {
     fireEvent.change(screen.getByLabelText("Rechercher par nom ou slug"), {
       target: { value: "beta-published" },
     });
+
     expect(screen.getByText("Projet Beta")).toBeInTheDocument();
     expect(screen.queryByText("Projet Alpha")).not.toBeInTheDocument();
 
@@ -116,6 +129,25 @@ describe("ProjectManagement", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Consulter le projet" }));
     expect(onOpenProject).toHaveBeenCalledWith("22222222-2222-4222-8222-222222222222");
+  });
+
+  it("translates the project administration UI without translating project content", async () => {
+    window.localStorage.setItem("sawad-admin-language", "en");
+    listAdminProjectsMock.mockResolvedValue({ ok: true, projects });
+
+    render(
+      <ProjectManagement
+        onBackToDashboard={vi.fn()}
+        onBackToProjects={vi.fn()}
+        onOpenProject={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByLabelText("Search by name or slug")).toBeInTheDocument();
+    expect(screen.getByLabelText("Status")).toBeInTheDocument();
+    expect(screen.getAllByText("Published").length).toBeGreaterThan(0);
+    expect(screen.getByText("Projet Alpha")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "View project" }).length).toBeGreaterThan(0);
   });
 
   it("shows Supabase read failures instead of presenting an empty project list", async () => {

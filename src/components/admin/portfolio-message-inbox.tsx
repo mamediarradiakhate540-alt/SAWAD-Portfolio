@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Archive, Inbox, Mail, MailOpen, RotateCcw, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   listAdminContactMessages,
   updateAdminContactMessageStatus,
@@ -11,14 +12,15 @@ import {
 type LoadState = "loading" | "ready" | "error";
 const pageSize = 50;
 
-function formatReceivedAt(value: string) {
-  return new Intl.DateTimeFormat("fr-FR", {
+function formatReceivedAt(value: string, language: "fr" | "en") {
+  return new Intl.DateTimeFormat(language === "fr" ? "fr-FR" : "en", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
 }
 
 export function PortfolioMessageInbox() {
+  const { language, t } = useAdminLanguage();
   const [archived, setArchived] = useState(false);
   const [search, setSearch] = useState("");
   const [messages, setMessages] = useState<AdminContactMessage[]>([]);
@@ -133,19 +135,19 @@ export function PortfolioMessageInbox() {
 
   return (
     <section aria-labelledby="message-inbox-title">
-      <p className="text-xs uppercase tracking-[0.16em] text-[#6B6B6B]">Communication</p>
+      <p className="text-xs uppercase tracking-[0.16em] text-[#6B6B6B]">{t("Communication")}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold sm:text-4xl" id="message-inbox-title">
-            Messagerie
+            {t("Messagerie")}
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6B6B6B]">
-            Les messages du formulaire de contact, enregistrés dans Supabase.
+            {t("Les messages du formulaire de contact, enregistrés dans Supabase.")}
           </p>
         </div>
         <p className="border border-[#E8E8E8] px-4 py-3 text-sm" aria-live="polite">
-          <strong>{unreadCount}</strong> message{unreadCount === 1 ? "" : "s"} non lu
-          {unreadCount === 1 ? "" : "s"}
+          <strong>{unreadCount}</strong>{" "}
+          {t(unreadCount === 1 ? "message non lu" : "messages non lus")}
         </p>
       </div>
 
@@ -158,7 +160,7 @@ export function PortfolioMessageInbox() {
           variant="plain"
         >
           <Inbox aria-hidden="true" />
-          Boîte de réception
+          {t("Boîte de réception")}
         </Button>
         <Button
           aria-pressed={archived}
@@ -168,16 +170,16 @@ export function PortfolioMessageInbox() {
           variant="plain"
         >
           <Archive aria-hidden="true" />
-          Archivés
+          {t("Archivés")}
         </Button>
         <label className="ml-auto flex min-w-[min(100%,20rem)] flex-1 items-center gap-2 border border-[#E8E8E8] px-3 py-2">
           <Search aria-hidden="true" className="size-4 shrink-0 text-[#6B6B6B]" />
-          <span className="sr-only">Rechercher par nom, e-mail ou sujet</span>
+          <span className="sr-only">{t("Rechercher par nom, e-mail ou sujet")}</span>
           <input
-            aria-label="Rechercher par nom, e-mail ou sujet"
+            aria-label={t("Rechercher par nom, e-mail ou sujet")}
             className="min-w-0 flex-1 border-0 bg-transparent text-sm outline-none"
             onChange={(event) => changeSearch(event.currentTarget.value)}
-            placeholder="Nom, e-mail ou sujet"
+            placeholder={t("Nom, e-mail ou sujet")}
             type="search"
             value={search}
           />
@@ -191,10 +193,10 @@ export function PortfolioMessageInbox() {
       )}
 
       <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.4fr)]">
-        <section aria-label={archived ? "Messages archivés" : "Messages reçus"}>
+        <section aria-label={t(archived ? "Messages archivés" : "Messages reçus")}>
           {loadState === "loading" && messages.length === 0 && (
             <p className="border border-[#E8E8E8] p-6 text-sm text-[#6B6B6B]" role="status">
-              Chargement des messages…
+              {t("Chargement des messages…")}
             </p>
           )}
           {loadState === "error" && (
@@ -209,17 +211,17 @@ export function PortfolioMessageInbox() {
                 type="button"
                 variant="plain"
               >
-                Réessayer
+                {t("Réessayer")}
               </Button>
             </div>
           )}
           {loadState === "ready" && messages.length === 0 && (
             <p className="border border-[#E8E8E8] p-6 text-sm text-[#6B6B6B]">
               {search
-                ? "Aucun message ne correspond à la recherche."
+                ? t("Aucun message ne correspond à la recherche.")
                 : archived
-                  ? "Aucun message archivé."
-                  : "Aucun message reçu pour le moment."}
+                  ? t("Aucun message archivé.")
+                  : t("Aucun message reçu pour le moment.")}
             </p>
           )}
           {messages.length > 0 && (
@@ -246,7 +248,7 @@ export function PortfolioMessageInbox() {
                       </span>
                       {!message.is_read && (
                         <span className="shrink-0 border border-[#000000] px-2 py-1 text-[10px]">
-                          Non lu
+                          {t("Non lu")}
                         </span>
                       )}
                     </span>
@@ -254,7 +256,7 @@ export function PortfolioMessageInbox() {
                       className="mt-3 block text-xs text-[#6B6B6B]"
                       dateTime={message.received_at}
                     >
-                      {formatReceivedAt(message.received_at)}
+                      {formatReceivedAt(message.received_at, language)}
                     </time>
                   </button>
                 </li>
@@ -269,19 +271,19 @@ export function PortfolioMessageInbox() {
               type="button"
               variant="plain"
             >
-              {loadState === "loading" ? "Chargement…" : "Charger plus de messages"}
+              {loadState === "loading" ? t("Chargement…") : t("Charger plus de messages")}
             </Button>
           )}
         </section>
 
         <section
-          aria-label="Détail du message"
+          aria-label={t("Détail du message")}
           className="min-h-64 border border-[#E8E8E8] p-5 sm:p-7"
         >
           {!selectedMessage ? (
             <div className="flex min-h-52 flex-col items-center justify-center text-center text-[#6B6B6B]">
               <Mail aria-hidden="true" className="size-7" />
-              <p className="mt-3 text-sm">Sélectionnez un message pour le lire.</p>
+              <p className="mt-3 text-sm">{t("Sélectionnez un message pour le lire.")}</p>
             </div>
           ) : (
             <article>
@@ -299,7 +301,7 @@ export function PortfolioMessageInbox() {
                     className="mt-3 block text-xs text-[#6B6B6B]"
                     dateTime={selectedMessage.received_at}
                   >
-                    Reçu le {formatReceivedAt(selectedMessage.received_at)}
+                    {t("Reçu le")} {formatReceivedAt(selectedMessage.received_at, language)}
                   </time>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -321,7 +323,7 @@ export function PortfolioMessageInbox() {
                     ) : (
                       <MailOpen aria-hidden="true" />
                     )}
-                    {selectedMessage.is_read ? "Marquer non lu" : "Marquer comme lu"}
+                    {t(selectedMessage.is_read ? "Marquer non lu" : "Marquer comme lu")}
                   </Button>
                   <Button
                     className="border border-[#E8E8E8] px-3 py-2 text-xs text-[#000000] hover:bg-[#F7F7F7]"
@@ -337,7 +339,7 @@ export function PortfolioMessageInbox() {
                     variant="plain"
                   >
                     {archived ? <RotateCcw aria-hidden="true" /> : <Archive aria-hidden="true" />}
-                    {archived ? "Désarchiver" : "Archiver"}
+                    {t(archived ? "Désarchiver" : "Archiver")}
                   </Button>
                 </div>
               </div>

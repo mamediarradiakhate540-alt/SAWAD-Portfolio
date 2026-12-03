@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as testingLibraryRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { listMediaMock, listProjectsMock, getBucketMock, uploadMediaMock } = vi.hoisted(() => ({
@@ -19,6 +20,11 @@ vi.mock("@/lib/supabase/media-upload-client", () => ({
 }));
 
 import { PortfolioMediaLibrary } from "@/components/admin/portfolio-media-library";
+import { AdminLanguageProvider } from "@/components/admin/admin-language";
+
+function render(ui: ReactElement) {
+  return testingLibraryRender(<AdminLanguageProvider>{ui}</AdminLanguageProvider>);
+}
 
 describe("Portfolio media library", () => {
   beforeEach(() => {

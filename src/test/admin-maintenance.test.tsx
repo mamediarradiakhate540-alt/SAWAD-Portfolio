@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AdminLanguageProvider } from "@/components/admin/admin-language";
 const { getControlsMock, saveControlsMock } = vi.hoisted(() => ({
   getControlsMock: vi.fn(),
   saveControlsMock: vi.fn(),
@@ -44,7 +45,11 @@ describe("Portfolio maintenance management", () => {
     });
     vi.spyOn(window, "confirm").mockReturnValue(true);
 
-    render(<PortfolioSiteControlsManagement />);
+    render(
+      <AdminLanguageProvider>
+        <PortfolioSiteControlsManagement />
+      </AdminLanguageProvider>,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: "Activer la maintenance" }));
 
@@ -61,7 +66,11 @@ describe("Portfolio maintenance management", () => {
 
   it("does not save when the user cancels activation", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(false);
-    render(<PortfolioSiteControlsManagement />);
+    render(
+      <AdminLanguageProvider>
+        <PortfolioSiteControlsManagement />
+      </AdminLanguageProvider>,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: "Activer la maintenance" }));
 

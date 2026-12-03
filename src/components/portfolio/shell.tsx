@@ -4,12 +4,14 @@ import { ArrowUpRight, ArrowUp, BriefcaseBusiness, ExternalLink, Instagram, Link
 import { Button } from '@/components/ui/button';
 import { defaultPortfolioCmsDocument } from '@/lib/portfolio-cms-defaults';
 import type { Language } from '@/lib/portfolio';
+import { trackPortfolioEvent } from '@/lib/portfolio-analytics-client';
 import type { PortfolioCmsDocument } from '@/lib/portfolio-cms-types';
 import type { PortfolioSiteControls } from '@/lib/supabase/portfolio-site-controls';
 import { submitPublicContactMessage } from '@/lib/supabase/contact-messages';
 
 const LanguageContext = createContext<{ language: Language; setLanguage: (language: Language) => void }>({ language: 'fr', setLanguage: () => {} });
 export function useLanguage() { return useContext(LanguageContext); }
+const LANGUAGE_STORAGE_KEY = "sawad-language";
 const PortfolioCmsContext = createContext<PortfolioCmsDocument>(defaultPortfolioCmsDocument);
 export function usePortfolioCmsContent() { return useContext(PortfolioCmsContext); }
 const defaultSiteControls: PortfolioSiteControls = {
@@ -59,6 +61,9 @@ export function ContactChannels({ compact = false }: { compact?: boolean }) {
             <a
               className={`contact-social-link contact-social-link-${profile.priority}`}
               href={profile.href}
+              onClick={() =>
+                void trackPortfolioEvent("social_click", window.location.pathname)
+              }
               target="_blank"
               rel="noopener noreferrer"
               aria-label={accessibleName}
@@ -84,6 +89,7 @@ function ContactFormSection() {
     fingerprint: string;
     formspreeSent: boolean;
     stored: boolean;
+    analyticsTracked: boolean;
   } | null>(null);
   const [status, setStatus] = useState<
     'idle' | 'sending' | 'sent' | 'error' | 'email-only' | 'admin-only'
@@ -116,7 +122,7 @@ function ContactFormSection() {
         setStatus('error');
         return;
       }
-      pending = { id, fingerprint, formspreeSent: false, stored: false };
+      pending = { id, fingerprint, formspreeSent: false, stored: false, analyticsTracked: false };
       pendingSubmission.current = pending;
     }
 
@@ -173,6 +179,17 @@ function ContactFormSection() {
             storageResult.reason instanceof Error
               ? storageResult.reason.name
               : 'UnknownError',
+        });
+      }
+
+      if ((pending.formspreeSent || pending.stored) && !pending.analyticsTracked) {
+        void trackPortfolioEvent(
+          "contact_submit",
+          window.location.pathname,
+          "",
+          pending.id,
+        ).then((tracked) => {
+          if (tracked) pending.analyticsTracked = true;
         });
       }
 
@@ -267,6 +284,27 @@ export function PortfolioShell({
   const pathname = useLocation({ select: location => location.pathname });
   const content = pages[language];
   useEffect(() => {
+    try {
+      const savedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      if (savedLanguage === "fr" || savedLanguage === "en") {
+        setLanguage(savedLanguage);
+      }
+    } catch (error) {
+      console.error("Unable to restore the selected portfolio language", error);
+    }
+  }, []);
+  useEffect(() => {
+    void trackPortfolioEvent("page_view", pathname);
+  }, [pathname]);
+  const changeLanguage = (nextLanguage: Language) => {
+    setLanguage(nextLanguage);
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
+    } catch (error) {
+      console.error("Unable to save the selected portfolio language", error);
+    }
+  };
+  useEffect(() => {
     const pageTitle =
       pathname === '/'
         ? site.seo.title[language]
@@ -293,17 +331,17 @@ export function PortfolioShell({
   }, [content, language, pathname, site]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   useEffect(() => { setOpen(false); }, [pathname]);
-  return <PortfolioCmsContext.Provider value={contentDocument}><PortfolioSiteControlsContext.Provider value={siteControls ?? defaultSiteControls}><LanguageContext.Provider value={{ language, setLanguage }}>
+  return <PortfolioCmsContext.Provider value={contentDocument}><PortfolioSiteControlsContext.Provider value={siteControls ?? defaultSiteControls}><LanguageContext.Provider value={{ language, setLanguage: changeLanguage }}>
     <header className="site-header">
-      <Link to="/" aria-label="SAWĀD — accueil" className="header-logo">
+      <Link to="/" aria-label={language === 'fr' ? 'SAWĀD — accueil' : 'SAWĀD — home'} className="header-logo">
         <img src={site.media.logo} alt={site.brandName} />
       </Link>
       <nav aria-label={language === 'fr' ? 'Navigation principale' : 'Main navigation'} className="desktop-nav">
         {navigation.map(item => <Link key={item.to} to={item.to} className={pathname === item.to ? 'nav-link active' : 'nav-link'}>{content.navigation[item.id]}</Link>)}
       </nav>
       <div className="header-tools">
-        <div className="language-switch" aria-label="Langue">
-          <Button variant="plain" size="sm" aria-pressed={language === 'fr'} onClick={() => setLanguage('fr')}>FR</Button><span>/</span><Button variant="plain" size="sm" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</Button>
+        <div className="language-switch" aria-label={language === 'fr' ? 'Langue' : 'Language'}>
+          <Button variant="plain" size="sm" aria-pressed={language === 'fr'} onClick={() => changeLanguage('fr')}>FR</Button><span>/</span><Button variant="plain" size="sm" aria-pressed={language === 'en'} onClick={() => changeLanguage('en')}>EN</Button>
         </div>
         <Button
           variant="plain"
@@ -316,8 +354,8 @@ export function PortfolioShell({
           <Sun className="theme-icon-light" aria-hidden="true" />
           <Moon className="theme-icon-dark" aria-hidden="true" />
         </Button>
-        <Button variant="editorial" asChild className="header-contact"><Link to="/contact">{content.navigation.contact} <ArrowUpRight /></Link></Button>
-        <Button variant="plain" size="icon" className="mobile-menu-button" aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
+        <Button variant="editorial" asChild className="header-contact"><Link to="/contact" onClick={() => void trackPortfolioEvent("contact_click", window.location.pathname)}>{content.navigation.contact} <ArrowUpRight /></Link></Button>
+        <Button variant="plain" size="icon" className="mobile-menu-button" aria-label={language === 'fr' ? (open ? 'Fermer le menu' : 'Ouvrir le menu') : (open ? 'Close menu' : 'Open menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
       </div>
       {open && <nav className="mobile-nav" aria-label={language === 'fr' ? 'Navigation mobile' : 'Mobile navigation'}>{navigation.map(item => <Link to={item.to} key={item.to}>{content.navigation[item.id]}</Link>)}<Link to="/contact">{content.navigation.contact} <ArrowUpRight /></Link></nav>}
     </header>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAdminLanguage } from "@/components/admin/admin-language";
 import {
   deleteAdminProjectMedia,
   getAdminPortfolioMediaBucket,
@@ -115,6 +116,7 @@ export function ProjectMediaManager({
   project: AdminProjectDetail;
   onChanged: (message: string) => void;
 }) {
+  const { t } = useAdminLanguage();
   const [bucketState, setBucketState] = useState<BucketState>({ status: "loading" });
   const [activeTask, setActiveTask] = useState<string | null>(null);
   const [activeFileName, setActiveFileName] = useState("");
@@ -479,32 +481,33 @@ export function ProjectMediaManager({
     <div className="grid gap-6">
       {bucketState.status === "loading" && (
         <p className="text-sm text-[#E8E8E8]" role="status">
-          Vérification du bucket Storage…
+          {t("Vérification du bucket Storage…")}
         </p>
       )}
       {bucketState.status === "error" && (
         <p className="border border-[#6B6B6B] p-4 text-sm" role="alert">
-          {bucketState.message}
+          {t(bucketState.message)}
         </p>
       )}
       {bucketState.status === "ready" && (
         <p className="text-sm text-[#E8E8E8]">
-          Bucket privé prêt. Limite par fichier :{" "}
+          {t("Bucket privé prêt. Limite par fichier :")}{" "}
           {bucketState.bucket.fileSizeLimit === null
-            ? "non définie par le bucket"
+            ? t("non définie par le bucket")
             : formatFileSize(bucketState.bucket.fileSizeLimit)}
-          . Les téléversements de plus de 6 Mio utilisent le protocole reprenable TUS.
+          . {t("Les téléversements de plus de 6 Mio utilisent le protocole reprenable TUS.")}
         </p>
       )}
 
       <fieldset className="grid gap-3 border border-[#6B6B6B] p-4 sm:p-5">
-        <legend className="px-2 text-base font-medium">Ajouter un média</legend>
+        <legend className="px-2 text-base font-medium">{t("Ajouter un média")}</legend>
         <p className="text-sm text-[#E8E8E8]">
-          Ajoutez un seul fichier à la fois. Les images, vidéos et PDF acceptés sont vérifiés par la
-          limite du bucket.
+          {t(
+            "Ajoutez un seul fichier à la fois. Les images, vidéos et PDF acceptés sont vérifiés par la limite du bucket.",
+          )}
         </p>
         <label className="grid max-w-xl gap-2 text-sm">
-          Sélectionner une image, une vidéo ou un PDF
+          {t("Sélectionner une image, une vidéo ou un PDF")}
           <Input
             accept={getMediaAccept()}
             disabled={activeTask !== null || bucketState.status !== "ready"}
@@ -521,10 +524,11 @@ export function ProjectMediaManager({
       <section className="border border-[#6B6B6B] p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-medium">Ajouter depuis la bibliothèque</h3>
+            <h3 className="font-medium">{t("Ajouter depuis la bibliothèque")}</h3>
             <p className="mt-1 text-sm text-[#E8E8E8]">
-              Une copie sera créée pour ce projet; les fichiers d’origine resteront associés à leur
-              projet actuel.
+              {t(
+                "Une copie sera créée pour ce projet; les fichiers d’origine resteront associés à leur projet actuel.",
+              )}
             </p>
           </div>
           <Button
@@ -534,15 +538,15 @@ export function ProjectMediaManager({
             type="button"
             variant="plain"
           >
-            {libraryOpen ? "Fermer la bibliothèque" : "Choisir des médias"}
+            {t(libraryOpen ? "Fermer la bibliothèque" : "Choisir des médias")}
           </Button>
         </div>
         {libraryOpen && (
           <div className="mt-4 grid gap-3">
-            {libraryLoading && <p role="status">Chargement de la bibliothèque…</p>}
-            {libraryError && <p role="alert">{libraryError}</p>}
+            {libraryLoading && <p role="status">{t("Chargement de la bibliothèque…")}</p>}
+            {libraryError && <p role="alert">{t(libraryError)}</p>}
             {!libraryLoading && !libraryError && libraryItems.length === 0 && (
-              <p className="text-sm text-[#E8E8E8]">Aucun média hébergé n’est disponible.</p>
+              <p className="text-sm text-[#E8E8E8]">{t("Aucun média hébergé n’est disponible.")}</p>
             )}
             {libraryItems
               .filter(
@@ -582,7 +586,7 @@ export function ProjectMediaManager({
                 type="button"
                 variant="plain"
               >
-                Copier les éléments sélectionnés ({selectedLibraryMedia.length})
+                {t("Copier les éléments sélectionnés")} ({selectedLibraryMedia.length})
               </Button>
             )}
           </div>
@@ -592,11 +596,12 @@ export function ProjectMediaManager({
       {referencesWithMedia.length > 0 && (
         <section className="grid gap-3" aria-labelledby={`local-media-${project.id}`}>
           <h3 className="text-base font-medium" id={`local-media-${project.id}`}>
-            Références locales à associer manuellement ({referencesWithMedia.length})
+            {t("Références locales à associer manuellement")} ({referencesWithMedia.length})
           </h3>
           <p className="text-sm text-[#E8E8E8]">
-            Ces chemins locaux ne sont pas des URL publiques. Sélectionnez chaque fichier
-            individuellement; aucun téléversement automatique n’est lancé.
+            {t(
+              "Ces chemins locaux ne sont pas des URL publiques. Sélectionnez chaque fichier individuellement; aucun téléversement automatique n’est lancé.",
+            )}
           </p>
           <ul className="grid gap-3">
             {referencesWithMedia.map((reference, index) => {
@@ -615,14 +620,14 @@ export function ProjectMediaManager({
                     </p>
                     {linkedMedia && (
                       <p className="mt-2 text-sm" role="status">
-                        Fichier hébergé : {mediaFileName(linkedMedia)}
+                        {t("Fichier hébergé :")} {mediaFileName(linkedMedia)}
                       </p>
                     )}
                   </div>
                   <label className="grid gap-2 text-sm">
                     {linkedMedia
-                      ? "Remplacer le fichier associé"
-                      : "Choisir le fichier correspondant"}
+                      ? t("Remplacer le fichier associé")
+                      : t("Choisir le fichier correspondant")}
                     <Input
                       accept={getMediaAccept(reference.kind)}
                       disabled={activeTask !== null || bucketState.status !== "ready"}
@@ -643,12 +648,12 @@ export function ProjectMediaManager({
 
       {error && (
         <p className="border border-[#6B6B6B] p-4 text-sm" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {notice && (
         <p className="border border-[#6B6B6B] p-4 text-sm" role="status">
-          {notice}
+          {t(notice)}
         </p>
       )}
       {activeTask && <UploadProgress filename={activeFileName} progress={progress} />}
@@ -668,16 +673,18 @@ export function ProjectMediaManager({
                   </p>
                   <p className="mt-1 text-xs text-[#E8E8E8]">
                     {media.role === "cover"
-                      ? "Média principal"
+                      ? t("Média principal")
                       : media.role === "gallery"
-                        ? "Galerie"
+                        ? t("Galerie")
                         : media.role === "project_video"
-                          ? "Vidéo"
-                          : "Document"}
+                          ? t("Vidéo")
+                          : t("Document")}
                   </p>
                 </div>
                 {media.role === "cover" && (
-                  <span className="border border-[#E8E8E8] px-2 py-1 text-xs">Principal</span>
+                  <span className="border border-[#E8E8E8] px-2 py-1 text-xs">
+                    {t("Principal")}
+                  </span>
                 )}
               </div>
 
@@ -710,18 +717,18 @@ export function ProjectMediaManager({
                     rel="noreferrer"
                     target="_blank"
                   >
-                    Ouvrir le PDF hébergé
+                    {t("Ouvrir le PDF hébergé")}
                   </a>
                 )
               ) : (
                 <p className="text-sm text-[#E8E8E8]">
-                  Aperçu indisponible. Le fichier n’est pas présenté comme hébergé.
+                  {t("Aperçu indisponible. Le fichier n’est pas présenté comme hébergé.")}
                 </p>
               )}
 
               {pendingCleanup && (
                 <div className="border border-[#6B6B6B] p-3 text-sm" role="alert">
-                  Un ancien fichier reste à nettoyer dans Storage.
+                  {t("Un ancien fichier reste à nettoyer dans Storage.")}
                   <Button
                     className="mt-3 border border-[#6B6B6B] text-[#FFFFFF]"
                     disabled={activeTask !== null}
@@ -729,13 +736,13 @@ export function ProjectMediaManager({
                     type="button"
                     variant="plain"
                   >
-                    Réessayer le nettoyage
+                    {t("Réessayer le nettoyage")}
                   </Button>
                 </div>
               )}
 
               <label className="grid gap-2 text-sm">
-                Remplacer le fichier
+                {t("Remplacer le fichier")}
                 <Input
                   accept={getMediaAccept()}
                   disabled={activeTask !== null || bucketState.status !== "ready"}
@@ -756,7 +763,7 @@ export function ProjectMediaManager({
                     type="button"
                     variant="plain"
                   >
-                    Définir comme média principal
+                    {t("Définir comme média principal")}
                   </Button>
                 )}
                 <Button
@@ -768,8 +775,8 @@ export function ProjectMediaManager({
                   variant="plain"
                 >
                   {editingMediaId === media.id
-                    ? "Fermer les métadonnées"
-                    : "Modifier les métadonnées"}
+                    ? t("Fermer les métadonnées")
+                    : t("Modifier les métadonnées")}
                 </Button>
                 <Button
                   disabled={activeTask !== null}
@@ -777,7 +784,7 @@ export function ProjectMediaManager({
                   type="button"
                   variant="plain"
                 >
-                  Supprimer le média
+                  {t("Supprimer le média")}
                 </Button>
               </div>
 
@@ -798,7 +805,7 @@ export function ProjectMediaManager({
       </ul>
       {project.media.length === 0 && (
         <p className="border border-[#6B6B6B] p-4 text-sm">
-          Aucun média n’a encore été téléversé dans Storage.
+          {t("Aucun média n’a encore été téléversé dans Storage.")}
         </p>
       )}
     </div>
@@ -806,10 +813,12 @@ export function ProjectMediaManager({
 }
 
 function UploadProgress({ filename, progress }: { filename: string; progress: number | null }) {
+  const { t } = useAdminLanguage();
   return (
     <div className="grid gap-2 text-sm" role="status" aria-live="polite">
       <span>
-        Téléversement en cours{filename ? ` : ${filename}` : "…"}
+        {t("Téléversement en cours")}
+        {filename ? ` : ${filename}` : "…"}
         {progress !== null ? ` ${progress}%` : ""}
       </span>
       <progress className="w-full accent-[#E8E8E8]" max={100} value={progress ?? undefined} />
@@ -828,6 +837,7 @@ function MediaMetadataForm({
   onCancel: () => void;
   onUpdated: () => void;
 }) {
+  const { t } = useAdminLanguage();
   const [labelFr, setLabelFr] = useState(readLocalizedText(media.label, "fr"));
   const [labelEn, setLabelEn] = useState(readLocalizedText(media.label, "en"));
   const [altFr, setAltFr] = useState(readLocalizedText(media.alt_text, "fr"));
@@ -869,28 +879,28 @@ function MediaMetadataForm({
     <form className="grid gap-4 border-t border-[#6B6B6B] pt-4" onSubmit={handleSubmit}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-2 text-sm">
-          Libellé — français
+          {t("Libellé — français")}
           <Input onChange={(event) => setLabelFr(event.currentTarget.value)} value={labelFr} />
         </label>
         <label className="grid gap-2 text-sm">
-          Libellé — anglais
+          {t("Libellé — anglais")}
           <Input onChange={(event) => setLabelEn(event.currentTarget.value)} value={labelEn} />
         </label>
         {media.kind === "image" && (
           <>
             <label className="grid gap-2 text-sm">
-              Texte alternatif — français
+              {t("Texte alternatif — français")}
               <Input onChange={(event) => setAltFr(event.currentTarget.value)} value={altFr} />
             </label>
             <label className="grid gap-2 text-sm">
-              Texte alternatif — anglais
+              {t("Texte alternatif — anglais")}
               <Input onChange={(event) => setAltEn(event.currentTarget.value)} value={altEn} />
             </label>
           </>
         )}
       </div>
       <label className="grid max-w-xs gap-2 text-sm">
-        Ordre d’affichage
+        {t("Ordre d’affichage")}
         <Input
           min="0"
           onChange={(event) => setSortOrder(event.currentTarget.value)}
@@ -905,19 +915,19 @@ function MediaMetadataForm({
           onChange={(event) => setIsPublic(event.currentTarget.checked)}
           type="checkbox"
         />
-        Visible publiquement lorsque le projet est publié
+        {t("Visible publiquement lorsque le projet est publié")}
       </label>
       {error && (
         <p className="text-sm text-[#E8E8E8]" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       <div className="flex flex-wrap gap-3">
         <Button disabled={saving} type="submit" variant="plain">
-          {saving ? "Enregistrement…" : "Enregistrer les métadonnées"}
+          {saving ? t("Enregistrement…") : t("Enregistrer les métadonnées")}
         </Button>
         <Button disabled={saving} onClick={onCancel} type="button" variant="plain">
-          Annuler
+          {t("Annuler")}
         </Button>
       </div>
     </form>

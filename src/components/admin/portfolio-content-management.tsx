@@ -2,7 +2,11 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Save, Send, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { clonePortfolioCmsDocument, defaultPortfolioCmsDocument } from "@/lib/portfolio-cms-defaults";
+import { useAdminLanguage } from "@/components/admin/admin-language";
+import {
+  clonePortfolioCmsDocument,
+  defaultPortfolioCmsDocument,
+} from "@/lib/portfolio-cms-defaults";
 import {
   getAdminPortfolioContent,
   publishAdminPortfolioContent,
@@ -12,12 +16,7 @@ import type { Language, LocalizedText } from "@/lib/portfolio";
 import type { PortfolioCmsDocument } from "@/lib/portfolio-cms-types";
 
 export type PortfolioCmsSection =
-  | "home"
-  | "about"
-  | "skills"
-  | "background"
-  | "contact"
-  | "settings";
+  "home" | "about" | "skills" | "background" | "contact" | "settings";
 
 type CmsState =
   | { status: "loading" }
@@ -63,6 +62,7 @@ function updatePageSection<K extends keyof PortfolioCmsDocument["pages"]["fr"]>(
 }
 
 export function PortfolioContentManagement({ section }: { section: PortfolioCmsSection }) {
+  const { language, t } = useAdminLanguage();
   const [state, setState] = useState<CmsState>({ status: "loading" });
   const [saving, setSaving] = useState(false);
   const [previewing, setPreviewing] = useState(false);
@@ -138,9 +138,7 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
         current.status === "ready"
           ? {
               ...current,
-              document: clonePortfolioCmsDocument(
-                reloaded.draft ?? current.document,
-              ),
+              document: clonePortfolioCmsDocument(reloaded.draft ?? current.document),
               published: reloaded.published,
               dirty: false,
               updatedAt: result.updatedAt,
@@ -227,21 +225,25 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
   }
 
   if (state.status === "loading") {
-    return <p className="border border-[#6B6B6B] p-5 text-sm" role="status">Chargement du contenu éditorial…</p>;
+    return (
+      <p className="border border-[#6B6B6B] p-5 text-sm" role="status">
+        {t("Chargement du contenu éditorial…")}
+      </p>
+    );
   }
   if (state.status === "error") {
     return (
       <section>
         <SectionIntro section={section} />
         <div className="mt-6 border border-[#6B6B6B] p-5" role="alert">
-          <p>{state.message}</p>
+          <p>{t(state.message)}</p>
           <Button
             className="mt-4 border border-[#6B6B6B] text-white hover:bg-[#172A46]"
             onClick={() => setReloadKey((key) => key + 1)}
             type="button"
             variant="plain"
           >
-            Réessayer
+            {t("Réessayer")}
           </Button>
         </div>
       </section>
@@ -260,9 +262,13 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
     <section>
       <SectionIntro section={section} />
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#6B6B6B] p-4">
-        <p className="text-sm text-[#E8E8E8]" role="status">{statusLabel}</p>
+        <p className="text-sm text-[#E8E8E8]" role="status">
+          {t(statusLabel)}
+        </p>
         {state.updatedAt && (
-          <p className="text-xs text-[#6B6B6B]">Dernier brouillon : {formatDate(state.updatedAt)}</p>
+          <p className="text-xs text-[#6B6B6B]">
+            {t("Dernier brouillon")} : {formatDate(state.updatedAt, language)}
+          </p>
         )}
       </div>
 
@@ -278,7 +284,7 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
             variant="plain"
           >
             {previewing ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-            {previewing ? "Fermer l’aperçu" : "Prévisualiser"}
+            {t(previewing ? "Fermer l’aperçu" : "Prévisualiser")}
           </Button>
           <div className="flex flex-wrap gap-3">
             <Button
@@ -288,7 +294,7 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
               variant="plain"
             >
               <Save aria-hidden="true" />
-              {saving ? "Enregistrement…" : "Enregistrer le brouillon"}
+              {saving ? t("Enregistrement…") : t("Enregistrer le brouillon")}
             </Button>
             <Button
               className="bg-white text-black hover:bg-[#E8E8E8]"
@@ -303,7 +309,7 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
               variant="editorial"
             >
               <Send aria-hidden="true" />
-              {saving ? "Publication…" : "Publier"}
+              {saving ? t("Publication…") : t("Publier")}
             </Button>
           </div>
         </div>
@@ -312,26 +318,26 @@ export function PortfolioContentManagement({ section }: { section: PortfolioCmsS
             className={`border border-[#6B6B6B] p-4 text-sm ${state.notice.kind === "error" ? "text-[#E8E8E8]" : "text-white"}`}
             role={state.notice.kind === "error" ? "alert" : "status"}
           >
-            {state.notice.message}
+            {t(state.notice.message)}
           </p>
         )}
       </form>
 
-      {previewing && (
-        <ContentPreview document={state.document} section={section} />
-      )}
+      {previewing && <ContentPreview document={state.document} section={section} />}
     </section>
   );
 }
 
 function SectionIntro({ section }: { section: PortfolioCmsSection }) {
+  const { t } = useAdminLanguage();
   return (
     <>
-      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">Contenu éditorial</p>
-      <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{sectionTitles[section]}</h1>
+      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">{t("Contenu éditorial")}</p>
+      <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{t(sectionTitles[section])}</h1>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-[#E8E8E8]">
-        Modifiez le contenu français et anglais. Les changements sont enregistrés en brouillon;
-        seule l’action Publier les rend visibles sur le portfolio public.
+        {t(
+          "Modifiez le contenu français et anglais. Les changements sont enregistrés en brouillon; seule l’action Publier les rend visibles sur le portfolio public.",
+        )}
       </p>
     </>
   );
@@ -346,6 +352,7 @@ function ContentEditor({
   edit: (update: (document: PortfolioCmsDocument) => PortfolioCmsDocument) => void;
   section: PortfolioCmsSection;
 }) {
+  const { t } = useAdminLanguage();
   if (section === "home") {
     return <HomeEditor document={document} edit={edit} />;
   }
@@ -371,7 +378,11 @@ function HomeEditor({
   document: PortfolioCmsDocument;
   edit: (update: (document: PortfolioCmsDocument) => PortfolioCmsDocument) => void;
 }) {
-  const fields: Array<{ key: keyof PortfolioCmsDocument["pages"]["fr"]["home"]; label: string; multiline?: boolean }> = [
+  const fields: Array<{
+    key: keyof PortfolioCmsDocument["pages"]["fr"]["home"];
+    label: string;
+    multiline?: boolean;
+  }> = [
     { key: "role", label: "Fonction / rôle" },
     { key: "introduction", label: "Introduction du hero", multiline: true },
     { key: "signature", label: "Signature SAWĀD" },
@@ -401,7 +412,10 @@ function HomeEditor({
         onChange={(value) =>
           edit((current) =>
             updatePageSection(
-              updatePageSection(current, "fr", "home", (home) => ({ ...home, firstName: value.fr })),
+              updatePageSection(current, "fr", "home", (home) => ({
+                ...home,
+                firstName: value.fr,
+              })),
               "en",
               "home",
               (home) => ({ ...home, firstName: value.en }),
@@ -447,8 +461,20 @@ function AboutEditor({
 }) {
   return (
     <EditorCard title="À propos">
-      <PageLocalizedField document={document} edit={edit} label="Titre" page="about" property="title" />
-      <PageLocalizedField document={document} edit={edit} label="Surtitre" page="about" property="eyebrow" />
+      <PageLocalizedField
+        document={document}
+        edit={edit}
+        label="Titre"
+        page="about"
+        property="title"
+      />
+      <PageLocalizedField
+        document={document}
+        edit={edit}
+        label="Surtitre"
+        page="about"
+        property="eyebrow"
+      />
       <LocalizedInput
         label="Biographie — un paragraphe par ligne"
         multiline
@@ -471,16 +497,18 @@ function AboutEditor({
           )
         }
       />
-      {(["eyebrow", "signatureLabel", "photoAlt", "photoCaption", "contactCta"] as const).map((property) => (
-        <PageLocalizedField
-          document={document}
-          edit={edit}
-          key={property}
-          label={localizedLabel(property)}
-          page="about"
-          property={property}
-        />
-      ))}
+      {(["eyebrow", "signatureLabel", "photoAlt", "photoCaption", "contactCta"] as const).map(
+        (property) => (
+          <PageLocalizedField
+            document={document}
+            edit={edit}
+            key={property}
+            label={localizedLabel(property)}
+            page="about"
+            property={property}
+          />
+        ),
+      )}
     </EditorCard>
   );
 }
@@ -492,11 +520,14 @@ function SkillsEditor({
   document: PortfolioCmsDocument;
   edit: (update: (document: PortfolioCmsDocument) => PortfolioCmsDocument) => void;
 }) {
+  const { t } = useAdminLanguage();
   const frGroups = document.pages.fr.skills.groups;
   const enGroups = document.pages.en.skills.groups;
   const tools = document.pages.fr.skills.tools;
 
-  function editGroups(update: (fr: typeof frGroups, en: typeof enGroups) => [typeof frGroups, typeof enGroups]) {
+  function editGroups(
+    update: (fr: typeof frGroups, en: typeof enGroups) => [typeof frGroups, typeof enGroups],
+  ) {
     edit((current) => {
       const [nextFr, nextEn] = update(
         current.pages.fr.skills.groups,
@@ -530,11 +561,42 @@ function SkillsEditor({
   return (
     <div className="grid gap-6">
       <EditorCard title="Présentation des compétences">
-        <PageLocalizedField document={document} edit={edit} label="Surtitre" page="skills" property="eyebrow" />
-        <PageLocalizedField document={document} edit={edit} label="Titre" page="skills" property="title" />
-        <PageLocalizedField document={document} edit={edit} label="Introduction" multiline page="skills" property="introduction" />
-        <PageLocalizedField document={document} edit={edit} label="Titre des outils" page="skills" property="toolsHeading" />
-        <PageLocalizedField document={document} edit={edit} label="Texte de fin" page="skills" property="toolsMore" />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Surtitre"
+          page="skills"
+          property="eyebrow"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Titre"
+          page="skills"
+          property="title"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Introduction"
+          multiline
+          page="skills"
+          property="introduction"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Titre des outils"
+          page="skills"
+          property="toolsHeading"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Texte de fin"
+          page="skills"
+          property="toolsMore"
+        />
       </EditorCard>
       <EditorCard title="Groupes et compétences">
         {frGroups.map((group, index) => {
@@ -543,18 +605,28 @@ function SkillsEditor({
           return (
             <div className="grid gap-3 border-t border-[#6B6B6B] pt-4" key={`group-${index}`}>
               <div className="flex items-center justify-between gap-3">
-                <h3 className="font-medium">Groupe {index + 1}</h3>
+                <h3 className="font-medium">
+                  {t("Groupe")} {index + 1}
+                </h3>
                 <div className="flex gap-2">
                   <MoveButtons
                     index={index}
                     length={frGroups.length}
-                    onMove={(target) => editGroups((fr, en) => [moveItem(fr, index, target), moveItem(en, index, target)])}
+                    onMove={(target) =>
+                      editGroups((fr, en) => [
+                        moveItem(fr, index, target),
+                        moveItem(en, index, target),
+                      ])
+                    }
                   />
                   <RemoveButton
                     label="Supprimer le groupe"
                     onClick={() => {
-                      if (!window.confirm("Supprimer ce groupe de compétences ?")) return;
-                      editGroups((fr, en) => [fr.filter((_, i) => i !== index), en.filter((_, i) => i !== index)]);
+                      if (!window.confirm(t("Supprimer ce groupe de compétences ?"))) return;
+                      editGroups((fr, en) => [
+                        fr.filter((_, i) => i !== index),
+                        en.filter((_, i) => i !== index),
+                      ]);
                     }}
                   />
                 </div>
@@ -564,8 +636,8 @@ function SkillsEditor({
                 value={{ fr: group.title, en: englishGroup.title }}
                 onChange={(value) =>
                   editGroups((fr, en) => [
-                    fr.map((item, i) => i === index ? { ...item, title: value.fr } : item),
-                    en.map((item, i) => i === index ? { ...item, title: value.en } : item),
+                    fr.map((item, i) => (i === index ? { ...item, title: value.fr } : item)),
+                    en.map((item, i) => (i === index ? { ...item, title: value.en } : item)),
                   ])
                 }
               />
@@ -575,8 +647,12 @@ function SkillsEditor({
                 value={{ fr: group.skills.join("\n"), en: englishGroup.skills.join("\n") }}
                 onChange={(value) =>
                   editGroups((fr, en) => [
-                    fr.map((item, i) => i === index ? { ...item, skills: linesToList(value.fr) } : item),
-                    en.map((item, i) => i === index ? { ...item, skills: linesToList(value.en) } : item),
+                    fr.map((item, i) =>
+                      i === index ? { ...item, skills: linesToList(value.fr) } : item,
+                    ),
+                    en.map((item, i) =>
+                      i === index ? { ...item, skills: linesToList(value.en) } : item,
+                    ),
                   ])
                 }
               />
@@ -594,21 +670,32 @@ function SkillsEditor({
           type="button"
           variant="plain"
         >
-          <Plus aria-hidden="true" /> Ajouter un groupe
+          <Plus aria-hidden="true" /> {t("Ajouter un groupe")}
         </Button>
       </EditorCard>
       <EditorCard title="Outils">
         {tools.map((tool, index) => (
-          <div className="grid gap-3 border-t border-[#6B6B6B] pt-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto_auto]" key={`tool-${index}`}>
+          <div
+            className="grid gap-3 border-t border-[#6B6B6B] pt-4 sm:grid-cols-[minmax(0,1fr)_8rem_auto_auto]"
+            key={`tool-${index}`}
+          >
             <TextInput
               label={`Outil ${index + 1}`}
-              onChange={(name) => editTools((items) => items.map((item, i) => i === index ? { ...item, name } : item))}
+              onChange={(name) =>
+                editTools((items) =>
+                  items.map((item, i) => (i === index ? { ...item, name } : item)),
+                )
+              }
               value={tool.name}
             />
             <TextInput
               label="Sigle"
               maxLength={8}
-              onChange={(mark) => editTools((items) => items.map((item, i) => i === index ? { ...item, mark } : item))}
+              onChange={(mark) =>
+                editTools((items) =>
+                  items.map((item, i) => (i === index ? { ...item, mark } : item)),
+                )
+              }
               value={tool.mark}
             />
             <MoveButtons
@@ -619,7 +706,7 @@ function SkillsEditor({
             <RemoveButton
               label="Supprimer l’outil"
               onClick={() => {
-                if (window.confirm(`Supprimer ${tool.name || "cet outil"} ?`)) {
+                if (window.confirm(`${t("Supprimer")} ${tool.name || t("cet outil")} ?`)) {
                   editTools((items) => items.filter((_, i) => i !== index));
                 }
               }}
@@ -632,7 +719,7 @@ function SkillsEditor({
           type="button"
           variant="plain"
         >
-          <Plus aria-hidden="true" /> Ajouter un outil
+          <Plus aria-hidden="true" /> {t("Ajouter un outil")}
         </Button>
       </EditorCard>
     </div>
@@ -646,6 +733,7 @@ function BackgroundEditor({
   document: PortfolioCmsDocument;
   edit: (update: (document: PortfolioCmsDocument) => PortfolioCmsDocument) => void;
 }) {
+  const { t } = useAdminLanguage();
   function updateRows(
     property: "education" | "additionalTraining",
     update: (
@@ -665,8 +753,14 @@ function BackgroundEditor({
         ...current,
         pages: {
           ...current.pages,
-          fr: { ...current.pages.fr, background: { ...current.pages.fr.background, [property]: frRows } },
-          en: { ...current.pages.en, background: { ...current.pages.en.background, [property]: enRows } },
+          fr: {
+            ...current.pages.fr,
+            background: { ...current.pages.fr.background, [property]: frRows },
+          },
+          en: {
+            ...current.pages.en,
+            background: { ...current.pages.en.background, [property]: enRows },
+          },
         },
       };
     });
@@ -675,10 +769,37 @@ function BackgroundEditor({
   return (
     <div className="grid gap-6">
       <EditorCard title="Présentation du parcours">
-        <PageLocalizedField document={document} edit={edit} label="Surtitre" page="background" property="eyebrow" />
-        <PageLocalizedField document={document} edit={edit} label="Titre" page="background" property="title" />
-        <PageLocalizedField document={document} edit={edit} label="Introduction" multiline page="background" property="introduction" />
-        {(["trainingHeading", "educationHeading", "practiceHeading", "practiceDescription", "pendingNote"] as const).map((property) => (
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Surtitre"
+          page="background"
+          property="eyebrow"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Titre"
+          page="background"
+          property="title"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Introduction"
+          multiline
+          page="background"
+          property="introduction"
+        />
+        {(
+          [
+            "trainingHeading",
+            "educationHeading",
+            "practiceHeading",
+            "practiceDescription",
+            "pendingNote",
+          ] as const
+        ).map((property) => (
           <PageLocalizedField
             document={document}
             edit={edit}
@@ -694,25 +815,41 @@ function BackgroundEditor({
         const frRows = document.pages.fr.background[property];
         const enRows = document.pages.en.background[property];
         return (
-          <EditorCard key={property} title={property === "education" ? "Formation académique" : "Formation complémentaire"}>
+          <EditorCard
+            key={property}
+            title={property === "education" ? "Formation académique" : "Formation complémentaire"}
+          >
             {frRows.map((row, index) => {
               const englishRow = enRows[index];
               if (!englishRow) return null;
               return (
-                <div className="grid gap-3 border-t border-[#6B6B6B] pt-4" key={`${property}-${index}`}>
+                <div
+                  className="grid gap-3 border-t border-[#6B6B6B] pt-4"
+                  key={`${property}-${index}`}
+                >
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="font-medium">Élément {index + 1}</h3>
+                    <h3 className="font-medium">
+                      {t("Élément")} {index + 1}
+                    </h3>
                     <div className="flex gap-2">
                       <MoveButtons
                         index={index}
                         length={frRows.length}
-                        onMove={(target) => updateRows(property, (fr, en) => [moveItem(fr, index, target), moveItem(en, index, target)])}
+                        onMove={(target) =>
+                          updateRows(property, (fr, en) => [
+                            moveItem(fr, index, target),
+                            moveItem(en, index, target),
+                          ])
+                        }
                       />
                       <RemoveButton
                         label="Supprimer la formation"
                         onClick={() => {
-                          if (!window.confirm("Supprimer cet élément de formation ?")) return;
-                          updateRows(property, (fr, en) => [fr.filter((_, i) => i !== index), en.filter((_, i) => i !== index)]);
+                          if (!window.confirm(t("Supprimer cet élément de formation ?"))) return;
+                          updateRows(property, (fr, en) => [
+                            fr.filter((_, i) => i !== index),
+                            en.filter((_, i) => i !== index),
+                          ]);
                         }}
                       />
                     </div>
@@ -720,33 +857,39 @@ function BackgroundEditor({
                   <LocalizedInput
                     label="Intitulé"
                     value={{ fr: row.title, en: englishRow.title }}
-                    onChange={(value) => updateRows(property, (fr, en) => [
-                      fr.map((item, i) => i === index ? { ...item, title: value.fr } : item),
-                      en.map((item, i) => i === index ? { ...item, title: value.en } : item),
-                    ])}
+                    onChange={(value) =>
+                      updateRows(property, (fr, en) => [
+                        fr.map((item, i) => (i === index ? { ...item, title: value.fr } : item)),
+                        en.map((item, i) => (i === index ? { ...item, title: value.en } : item)),
+                      ])
+                    }
                   />
                   <LocalizedInput
                     label="Détails"
                     multiline
                     value={{ fr: row.detail, en: englishRow.detail }}
-                    onChange={(value) => updateRows(property, (fr, en) => [
-                      fr.map((item, i) => i === index ? { ...item, detail: value.fr } : item),
-                      en.map((item, i) => i === index ? { ...item, detail: value.en } : item),
-                    ])}
+                    onChange={(value) =>
+                      updateRows(property, (fr, en) => [
+                        fr.map((item, i) => (i === index ? { ...item, detail: value.fr } : item)),
+                        en.map((item, i) => (i === index ? { ...item, detail: value.en } : item)),
+                      ])
+                    }
                   />
                 </div>
               );
             })}
             <Button
               className="w-fit border border-[#6B6B6B] text-white hover:bg-[#172A46]"
-              onClick={() => updateRows(property, (fr, en) => [
-                [...fr, { title: "", detail: "" }],
-                [...en, { title: "", detail: "" }],
-              ])}
+              onClick={() =>
+                updateRows(property, (fr, en) => [
+                  [...fr, { title: "", detail: "" }],
+                  [...en, { title: "", detail: "" }],
+                ])
+              }
               type="button"
               variant="plain"
             >
-              <Plus aria-hidden="true" /> Ajouter une formation
+              <Plus aria-hidden="true" /> {t("Ajouter une formation")}
             </Button>
           </EditorCard>
         );
@@ -762,20 +905,70 @@ function ContactEditor({
   document: PortfolioCmsDocument;
   edit: (update: (document: PortfolioCmsDocument) => PortfolioCmsDocument) => void;
 }) {
-  function editContact(update: (contact: PortfolioCmsDocument["site"]["contact"]) => PortfolioCmsDocument["site"]["contact"]) {
-    edit((current) => ({ ...current, site: { ...current.site, contact: update(current.site.contact) } }));
+  const { t } = useAdminLanguage();
+  function editContact(
+    update: (
+      contact: PortfolioCmsDocument["site"]["contact"],
+    ) => PortfolioCmsDocument["site"]["contact"],
+  ) {
+    edit((current) => ({
+      ...current,
+      site: { ...current.site, contact: update(current.site.contact) },
+    }));
   }
-  function editSocials(update: (socials: PortfolioCmsDocument["site"]["socialProfiles"]) => PortfolioCmsDocument["site"]["socialProfiles"]) {
-    edit((current) => ({ ...current, site: { ...current.site, socialProfiles: update(current.site.socialProfiles) } }));
+  function editSocials(
+    update: (
+      socials: PortfolioCmsDocument["site"]["socialProfiles"],
+    ) => PortfolioCmsDocument["site"]["socialProfiles"],
+  ) {
+    edit((current) => ({
+      ...current,
+      site: { ...current.site, socialProfiles: update(current.site.socialProfiles) },
+    }));
   }
 
   return (
     <div className="grid gap-6">
       <EditorCard title="Contact public">
-        <PageLocalizedField document={document} edit={edit} label="Surtitre" page="contact" property="eyebrow" />
-        <PageLocalizedField document={document} edit={edit} label="Titre" page="contact" property="title" />
-        <PageLocalizedField document={document} edit={edit} label="Introduction" multiline page="contact" property="introduction" />
-        {(["emailLabel", "socialLabel", "formName", "formEmail", "formSubject", "formSubjectPlaceholder", "formMessage", "formNamePlaceholder", "formMessagePlaceholder", "formSubmitButton", "formSending", "formSent", "formError"] as const).map((property) => (
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Surtitre"
+          page="contact"
+          property="eyebrow"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Titre"
+          page="contact"
+          property="title"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Introduction"
+          multiline
+          page="contact"
+          property="introduction"
+        />
+        {(
+          [
+            "emailLabel",
+            "socialLabel",
+            "formName",
+            "formEmail",
+            "formSubject",
+            "formSubjectPlaceholder",
+            "formMessage",
+            "formNamePlaceholder",
+            "formMessagePlaceholder",
+            "formSubmitButton",
+            "formSending",
+            "formSent",
+            "formError",
+          ] as const
+        ).map((property) => (
           <PageLocalizedField
             document={document}
             edit={edit}
@@ -786,21 +979,49 @@ function ContactEditor({
             property={property}
           />
         ))}
-        <TextInput label="Adresse e-mail" onChange={(email) => editContact((current) => ({ ...current, email }))} type="email" value={document.site.contact.email} />
-        <TextInput label="Numéro WhatsApp" onChange={(whatsappNumber) => editContact((current) => ({ ...current, whatsappNumber }))} value={document.site.contact.whatsappNumber} />
-        <PageLocalizedField document={document} edit={edit} label="Titre du formulaire" page="contact" property="formTitle" />
-        <PageLocalizedField document={document} edit={edit} label="Introduction du formulaire" page="contact" property="formIntroduction" />
+        <TextInput
+          label="Adresse e-mail"
+          onChange={(email) => editContact((current) => ({ ...current, email }))}
+          type="email"
+          value={document.site.contact.email}
+        />
+        <TextInput
+          label="Numéro WhatsApp"
+          onChange={(whatsappNumber) => editContact((current) => ({ ...current, whatsappNumber }))}
+          value={document.site.contact.whatsappNumber}
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Titre du formulaire"
+          page="contact"
+          property="formTitle"
+        />
+        <PageLocalizedField
+          document={document}
+          edit={edit}
+          label="Introduction du formulaire"
+          page="contact"
+          property="formIntroduction"
+        />
         <TextInput
           label="URL du service de formulaire"
           onChange={(formEndpoint) => editContact((current) => ({ ...current, formEndpoint }))}
           type="url"
           value={document.site.contact.formEndpoint}
         />
-        <p className="text-xs leading-5 text-[#6B6B6B]">Le formulaire actuel utilise Formspree. L’URL doit être HTTPS; aucune clé secrète n’est demandée ici.</p>
+        <p className="text-xs leading-5 text-[#6B6B6B]">
+          {t(
+            "Le formulaire actuel utilise Formspree. L’URL doit être HTTPS; aucune clé secrète n’est demandée ici.",
+          )}
+        </p>
       </EditorCard>
       <EditorCard title="Réseaux sociaux">
         {document.site.socialProfiles.map((profile, index) => (
-          <div className="grid gap-3 border-t border-[#6B6B6B] pt-4 sm:grid-cols-2" key={profile.id}>
+          <div
+            className="grid gap-3 border-t border-[#6B6B6B] pt-4 sm:grid-cols-2"
+            key={profile.id}
+          >
             <div className="flex items-center justify-between gap-3 sm:col-span-2">
               <h3 className="font-medium">{profile.label || `Réseau ${index + 1}`}</h3>
               <div className="flex items-center gap-2">
@@ -817,7 +1038,7 @@ function ContactEditor({
                     }}
                     type="checkbox"
                   />
-                  Affiché
+                  {t("Affiché")}
                 </label>
                 <MoveButtons
                   index={index}
@@ -827,31 +1048,47 @@ function ContactEditor({
                 <RemoveButton
                   label="Supprimer ce réseau"
                   onClick={() => {
-                    if (window.confirm(`Supprimer le lien ${profile.label} ?`)) {
+                    if (window.confirm(`${t("Supprimer le lien")} ${profile.label} ?`)) {
                       editSocials((items) => items.filter((_, i) => i !== index));
                     }
                   }}
                 />
               </div>
             </div>
-            <TextInput label="Nom du réseau" onChange={(label) => editSocials((items) => items.map((item, i) => i === index ? { ...item, label } : item))} value={profile.label} />
-            <TextInput label="URL" onChange={(href) => editSocials((items) => items.map((item, i) => i === index ? { ...item, href } : item))} type="url" value={profile.href} />
+            <TextInput
+              label="Nom du réseau"
+              onChange={(label) =>
+                editSocials((items) =>
+                  items.map((item, i) => (i === index ? { ...item, label } : item)),
+                )
+              }
+              value={profile.label}
+            />
+            <TextInput
+              label="URL"
+              onChange={(href) =>
+                editSocials((items) =>
+                  items.map((item, i) => (i === index ? { ...item, href } : item)),
+                )
+              }
+              type="url"
+              value={profile.href}
+            />
             <label className="grid gap-1 text-sm">
-              <span>Position</span>
+              <span>{t("Position")}</span>
               <select
                 className="min-h-10 border border-[#6B6B6B] bg-black px-3 text-white"
                 onChange={(event) => {
-                  const priority = event.currentTarget.value === "primary" ? "primary" : "secondary";
+                  const priority =
+                    event.currentTarget.value === "primary" ? "primary" : "secondary";
                   editSocials((items) =>
-                    items.map((item, i) =>
-                      i === index ? { ...item, priority } : item,
-                    ),
+                    items.map((item, i) => (i === index ? { ...item, priority } : item)),
                   );
                 }}
                 value={profile.priority}
               >
-                <option value="primary">Principale</option>
-                <option value="secondary">Secondaire</option>
+                <option value="primary">{t("Principale")}</option>
+                <option value="secondary">{t("Secondaire")}</option>
               </select>
             </label>
           </div>
@@ -866,15 +1103,25 @@ function ContactEditor({
             if (!available) return;
             editSocials((items) => [
               ...items,
-              { id: available, label: available, href: "", priority: "secondary", is_active: false },
+              {
+                id: available,
+                label: available,
+                href: "",
+                priority: "secondary",
+                is_active: false,
+              },
             ]);
           }}
           type="button"
           variant="plain"
         >
-          <Plus aria-hidden="true" /> Ajouter un réseau
+          <Plus aria-hidden="true" /> {t("Ajouter un réseau")}
         </Button>
-        <p className="text-xs leading-5 text-[#6B6B6B]">Les icônes disponibles sont LinkedIn, Behance, Instagram et WhatsApp; chaque identifiant ne peut apparaître qu’une fois.</p>
+        <p className="text-xs leading-5 text-[#6B6B6B]">
+          {t(
+            "Les icônes disponibles sont LinkedIn, Behance, Instagram et WhatsApp; chaque identifiant ne peut apparaître qu’une fois.",
+          )}
+        </p>
       </EditorCard>
     </div>
   );
@@ -887,6 +1134,7 @@ function SettingsEditor({
   document: PortfolioCmsDocument;
   edit: (update: (document: PortfolioCmsDocument) => PortfolioCmsDocument) => void;
 }) {
+  const { t } = useAdminLanguage();
   function editSite(update: (site: PortfolioCmsDocument["site"]) => PortfolioCmsDocument["site"]) {
     edit((current) => ({ ...current, site: update(current.site) }));
   }
@@ -900,20 +1148,40 @@ function SettingsEditor({
   return (
     <div className="grid gap-6">
       <EditorCard title="Identité et référencement">
-        <TextInput label="Nom de marque" maxLength={80} onChange={(brandName) => editSite((site) => ({ ...site, brandName }))} value={document.site.brandName} />
-        <TextInput label="Auteur SEO" onChange={(author) => editSite((site) => ({ ...site, seo: { ...site.seo, author } }))} value={document.site.seo.author} />
-        <LocalizedInput label="Titre SEO" value={document.site.seo.title} onChange={(value) => editSeo("title", value)} />
-        <LocalizedInput label="Description SEO" multiline value={document.site.seo.description} onChange={(value) => editSeo("description", value)} />
+        <TextInput
+          label="Nom de marque"
+          maxLength={80}
+          onChange={(brandName) => editSite((site) => ({ ...site, brandName }))}
+          value={document.site.brandName}
+        />
+        <TextInput
+          label="Auteur SEO"
+          onChange={(author) => editSite((site) => ({ ...site, seo: { ...site.seo, author } }))}
+          value={document.site.seo.author}
+        />
+        <LocalizedInput
+          label="Titre SEO"
+          value={document.site.seo.title}
+          onChange={(value) => editSeo("title", value)}
+        />
+        <LocalizedInput
+          label="Description SEO"
+          multiline
+          value={document.site.seo.description}
+          onChange={(value) => editSeo("description", value)}
+        />
       </EditorCard>
       <EditorCard title="Logo, images et documents">
-        {([
-          ["logo", "Logo de navigation"],
-          ["footerLogo", "Logo du pied de page"],
-          ["favicon", "Favicon"],
-          ["heroImage", "Image d’arrière-plan de l’accueil"],
-          ["portrait", "Portrait"],
-          ["cv", "CV / document PDF"],
-        ] as const).map(([key, label]) => (
+        {(
+          [
+            ["logo", "Logo de navigation"],
+            ["footerLogo", "Logo du pied de page"],
+            ["favicon", "Favicon"],
+            ["heroImage", "Image d’arrière-plan de l’accueil"],
+            ["portrait", "Portrait"],
+            ["cv", "CV / document PDF"],
+          ] as const
+        ).map(([key, label]) => (
           <TextInput
             key={key}
             label={`${label} — URL ou chemin public`}
@@ -922,13 +1190,29 @@ function SettingsEditor({
             value={document.site.media[key]}
           />
         ))}
-        <p className="text-xs leading-5 text-[#6B6B6B]">Les fichiers déjà importés depuis le projet sont conservés comme valeurs initiales. Une image globale accepte une URL HTTPS ou un chemin public; les médias de projet continuent d’utiliser Supabase Storage dans la gestion des projets.</p>
+        <p className="text-xs leading-5 text-[#6B6B6B]">
+          {t(
+            "Les fichiers déjà importés depuis le projet sont conservés comme valeurs initiales. Une image globale accepte une URL HTTPS ou un chemin public; les médias de projet continuent d’utiliser Supabase Storage dans la gestion des projets.",
+          )}
+        </p>
       </EditorCard>
       <EditorCard title="Navigation et pied de page">
         {navigationIds.map((id) => (
           <LocalizedInput
             key={id}
-            label={`Navigation — ${id}`}
+            label={`${t("Navigation")} — ${t(
+              id === "home"
+                ? "Accueil"
+                : id === "about"
+                  ? "À propos"
+                  : id === "skills"
+                    ? "Compétences"
+                    : id === "projects"
+                      ? "Projets"
+                      : id === "background"
+                        ? "Formation"
+                        : "Contact",
+            )}`}
             value={{
               fr: document.pages.fr.navigation[id],
               en: document.pages.en.navigation[id],
@@ -938,26 +1222,52 @@ function SettingsEditor({
                 ...current,
                 pages: {
                   ...current.pages,
-                  fr: { ...current.pages.fr, navigation: { ...current.pages.fr.navigation, [id]: value.fr } },
-                  en: { ...current.pages.en, navigation: { ...current.pages.en.navigation, [id]: value.en } },
+                  fr: {
+                    ...current.pages.fr,
+                    navigation: { ...current.pages.fr.navigation, [id]: value.fr },
+                  },
+                  en: {
+                    ...current.pages.en,
+                    navigation: { ...current.pages.en.navigation, [id]: value.en },
+                  },
                 },
               }))
             }
           />
         ))}
-        {(["overline", "heading", "description", "signature", "navigationTitle", "about", "contact", "backToTop"] as const).map((property) => (
+        {(
+          [
+            "overline",
+            "heading",
+            "description",
+            "signature",
+            "navigationTitle",
+            "about",
+            "contact",
+            "backToTop",
+          ] as const
+        ).map((property) => (
           <LocalizedInput
             key={property}
-            label={`Pied de page — ${localizedLabel(property)}`}
+            label={`${t("Pied de page")} — ${t(localizedLabel(property))}`}
             multiline={property === "description"}
-            value={{ fr: document.pages.fr.footer[property], en: document.pages.en.footer[property] }}
+            value={{
+              fr: document.pages.fr.footer[property],
+              en: document.pages.en.footer[property],
+            }}
             onChange={(value) =>
               edit((current) => ({
                 ...current,
                 pages: {
                   ...current.pages,
-                  fr: { ...current.pages.fr, footer: { ...current.pages.fr.footer, [property]: value.fr } },
-                  en: { ...current.pages.en, footer: { ...current.pages.en.footer, [property]: value.en } },
+                  fr: {
+                    ...current.pages.fr,
+                    footer: { ...current.pages.fr.footer, [property]: value.fr },
+                  },
+                  en: {
+                    ...current.pages.en,
+                    footer: { ...current.pages.en.footer, [property]: value.en },
+                  },
                 },
               }))
             }
@@ -965,29 +1275,69 @@ function SettingsEditor({
         ))}
       </EditorCard>
       <EditorCard title="Textes des pages Projets et des fiches">
-        {(["eyebrow", "title", "introduction", "editorialNote", "discover", "roleLabel", "toolsLabel"] as const).map((property) => (
+        {(
+          [
+            "eyebrow",
+            "title",
+            "introduction",
+            "editorialNote",
+            "discover",
+            "roleLabel",
+            "toolsLabel",
+          ] as const
+        ).map((property) => (
           <PageLocalizedField
             document={document}
             edit={edit}
             key={property}
-            label={`Page Projets — ${localizedLabel(property)}`}
+            label={`${t("Page Projets")} — ${t(localizedLabel(property))}`}
             multiline={property === "introduction" || property === "editorialNote"}
             page="projects"
             property={property}
           />
         ))}
-        {(["projectHeading", "back", "context", "objective", "problem", "role", "collaboration", "missions", "approach", "tools", "toolsEmpty", "deliverables", "results", "toComplete", "gallery", "documents", "nextProject", "openDocument"] as const).map((property) => (
+        {(
+          [
+            "projectHeading",
+            "back",
+            "context",
+            "objective",
+            "problem",
+            "role",
+            "collaboration",
+            "missions",
+            "approach",
+            "tools",
+            "toolsEmpty",
+            "deliverables",
+            "results",
+            "toComplete",
+            "gallery",
+            "documents",
+            "nextProject",
+            "openDocument",
+          ] as const
+        ).map((property) => (
           <LocalizedInput
             key={property}
-            label={`Fiche projet — ${localizedLabel(property)}`}
-            value={{ fr: document.pages.fr.detail[property], en: document.pages.en.detail[property] }}
+            label={`${t("Fiche projet")} — ${t(localizedLabel(property))}`}
+            value={{
+              fr: document.pages.fr.detail[property],
+              en: document.pages.en.detail[property],
+            }}
             onChange={(value) =>
               edit((current) => ({
                 ...current,
                 pages: {
                   ...current.pages,
-                  fr: { ...current.pages.fr, detail: { ...current.pages.fr.detail, [property]: value.fr } },
-                  en: { ...current.pages.en, detail: { ...current.pages.en.detail, [property]: value.en } },
+                  fr: {
+                    ...current.pages.fr,
+                    detail: { ...current.pages.fr.detail, [property]: value.fr },
+                  },
+                  en: {
+                    ...current.pages.en,
+                    detail: { ...current.pages.en.detail, [property]: value.en },
+                  },
                 },
               }))
             }
@@ -996,28 +1346,46 @@ function SettingsEditor({
         <LocalizedInput
           label="Instructions du visualiseur d’image"
           multiline
-          value={{ fr: document.pages.fr.imageViewer.instructions, en: document.pages.en.imageViewer.instructions }}
+          value={{
+            fr: document.pages.fr.imageViewer.instructions,
+            en: document.pages.en.imageViewer.instructions,
+          }}
           onChange={(value) =>
             edit((current) => ({
               ...current,
               pages: {
                 ...current.pages,
-                fr: { ...current.pages.fr, imageViewer: { ...current.pages.fr.imageViewer, instructions: value.fr } },
-                en: { ...current.pages.en, imageViewer: { ...current.pages.en.imageViewer, instructions: value.en } },
+                fr: {
+                  ...current.pages.fr,
+                  imageViewer: { ...current.pages.fr.imageViewer, instructions: value.fr },
+                },
+                en: {
+                  ...current.pages.en,
+                  imageViewer: { ...current.pages.en.imageViewer, instructions: value.en },
+                },
               },
             }))
           }
         />
         <LocalizedInput
           label="Libellé de réinitialisation de l’image"
-          value={{ fr: document.pages.fr.imageViewer.reset, en: document.pages.en.imageViewer.reset }}
+          value={{
+            fr: document.pages.fr.imageViewer.reset,
+            en: document.pages.en.imageViewer.reset,
+          }}
           onChange={(value) =>
             edit((current) => ({
               ...current,
               pages: {
                 ...current.pages,
-                fr: { ...current.pages.fr, imageViewer: { ...current.pages.fr.imageViewer, reset: value.fr } },
-                en: { ...current.pages.en, imageViewer: { ...current.pages.en.imageViewer, reset: value.en } },
+                fr: {
+                  ...current.pages.fr,
+                  imageViewer: { ...current.pages.fr.imageViewer, reset: value.fr },
+                },
+                en: {
+                  ...current.pages.en,
+                  imageViewer: { ...current.pages.en.imageViewer, reset: value.en },
+                },
               },
             }))
           }
@@ -1025,14 +1393,19 @@ function SettingsEditor({
       </EditorCard>
       <EditorCard title="Filtres de projets">
         {document.site.projectFilters.map((filter, index) => (
-          <div className="grid gap-3 border-t border-[#6B6B6B] pt-4 sm:grid-cols-[minmax(0,1fr)_auto]" key={filter.id}>
+          <div
+            className="grid gap-3 border-t border-[#6B6B6B] pt-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+            key={filter.id}
+          >
             <LocalizedInput
               label={`Filtre ${filter.id}`}
               value={filter.label}
               onChange={(label) =>
                 editSite((site) => ({
                   ...site,
-                  projectFilters: site.projectFilters.map((item, i) => i === index ? { ...item, label } : item),
+                  projectFilters: site.projectFilters.map((item, i) =>
+                    i === index ? { ...item, label } : item,
+                  ),
                 }))
               }
             />
@@ -1040,7 +1413,12 @@ function SettingsEditor({
               <MoveButtons
                 index={index}
                 length={document.site.projectFilters.length}
-                onMove={(target) => editSite((site) => ({ ...site, projectFilters: moveItem(site.projectFilters, index, target) }))}
+                onMove={(target) =>
+                  editSite((site) => ({
+                    ...site,
+                    projectFilters: moveItem(site.projectFilters, index, target),
+                  }))
+                }
               />
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -1057,7 +1435,7 @@ function SettingsEditor({
                   }}
                   type="checkbox"
                 />
-                Affiché
+                {t("Affiché")}
               </label>
             </div>
           </div>
@@ -1082,8 +1460,10 @@ function PageLocalizedField({
   property: string;
   multiline?: boolean;
 }) {
-  const frValue = document.pages.fr[page][property as keyof (typeof document.pages.fr)[typeof page]];
-  const enValue = document.pages.en[page][property as keyof (typeof document.pages.en)[typeof page]];
+  const frValue =
+    document.pages.fr[page][property as keyof (typeof document.pages.fr)[typeof page]];
+  const enValue =
+    document.pages.en[page][property as keyof (typeof document.pages.en)[typeof page]];
   if (typeof frValue !== "string" || typeof enValue !== "string") return null;
 
   return (
@@ -1118,29 +1498,99 @@ function ContentPreview({
   document: PortfolioCmsDocument;
   section: PortfolioCmsSection;
 }) {
+  const { t } = useAdminLanguage();
   const fr = document.pages.fr;
   return (
-    <section className="mt-8 border border-[#6B6B6B] p-5 sm:p-8" aria-label="Aperçu du brouillon">
-      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">Aperçu du brouillon · Français</p>
+    <section
+      className="mt-8 border border-[#6B6B6B] p-5 sm:p-8"
+      aria-label={t("Aperçu du brouillon")}
+    >
+      <p className="text-xs uppercase tracking-[0.16em] text-[#E8E8E8]">
+        {t("Aperçu du brouillon")} · {t("Français")}
+      </p>
       {section === "home" && (
         <div className="mt-4 grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
-          <div><h2 className="text-3xl font-semibold">{fr.home.firstName} {fr.home.lastName}</h2><p className="mt-2 text-[#E8E8E8]">{fr.home.role}</p><p className="mt-4">{fr.home.introduction}</p></div>
-          <img alt={fr.home.photoAlt} className="max-h-56 w-full object-cover" src={document.site.media.portrait} />
+          <div>
+            <h2 className="text-3xl font-semibold">
+              {fr.home.firstName} {fr.home.lastName}
+            </h2>
+            <p className="mt-2 text-[#E8E8E8]">{fr.home.role}</p>
+            <p className="mt-4">{fr.home.introduction}</p>
+          </div>
+          <img
+            alt={fr.home.photoAlt}
+            className="max-h-56 w-full object-cover"
+            src={document.site.media.portrait}
+          />
         </div>
       )}
-      {section === "about" && <><h2 className="mt-4 text-2xl font-semibold">{fr.about.title}</h2>{fr.about.paragraphs.map((paragraph, index) => <p className="mt-3 text-sm leading-6" key={`preview-${index}`}>{paragraph}</p>)}</>}
-      {section === "skills" && <><h2 className="mt-4 text-2xl font-semibold">{fr.skills.title}</h2>{fr.skills.groups.map((group, index) => <div className="mt-4" key={`preview-group-${index}`}><h3 className="font-medium">{group.title}</h3><p className="mt-1 text-sm text-[#E8E8E8]">{group.skills.join(" · ")}</p></div>)}</>}
-      {section === "background" && <><h2 className="mt-4 text-2xl font-semibold">{fr.background.title}</h2><p className="mt-3">{fr.background.introduction}</p>{fr.background.education.map((item, index) => <p className="mt-3 text-sm" key={`preview-education-${index}`}><strong>{item.title}</strong> — {item.detail}</p>)}</>}
-      {section === "contact" && <><h2 className="mt-4 text-2xl font-semibold">{fr.contact.title}</h2><p className="mt-3">{fr.contact.introduction}</p><p className="mt-2">{document.site.contact.email}</p><ul className="mt-3 flex flex-wrap gap-3">{document.site.socialProfiles.filter((profile) => profile.is_active).map((profile) => <li key={profile.id}>{profile.label}</li>)}</ul></>}
-      {section === "settings" && <><h2 className="mt-4 text-2xl font-semibold">{document.site.brandName}</h2><p className="mt-2 text-sm">{document.site.seo.title.fr}</p><p className="mt-2 text-sm text-[#E8E8E8]">{document.site.seo.description.fr}</p><img alt="" className="mt-4 max-h-32 max-w-56 object-contain" src={document.site.media.logo} /></>}
+      {section === "about" && (
+        <>
+          <h2 className="mt-4 text-2xl font-semibold">{fr.about.title}</h2>
+          {fr.about.paragraphs.map((paragraph, index) => (
+            <p className="mt-3 text-sm leading-6" key={`preview-${index}`}>
+              {paragraph}
+            </p>
+          ))}
+        </>
+      )}
+      {section === "skills" && (
+        <>
+          <h2 className="mt-4 text-2xl font-semibold">{fr.skills.title}</h2>
+          {fr.skills.groups.map((group, index) => (
+            <div className="mt-4" key={`preview-group-${index}`}>
+              <h3 className="font-medium">{group.title}</h3>
+              <p className="mt-1 text-sm text-[#E8E8E8]">{group.skills.join(" · ")}</p>
+            </div>
+          ))}
+        </>
+      )}
+      {section === "background" && (
+        <>
+          <h2 className="mt-4 text-2xl font-semibold">{fr.background.title}</h2>
+          <p className="mt-3">{fr.background.introduction}</p>
+          {fr.background.education.map((item, index) => (
+            <p className="mt-3 text-sm" key={`preview-education-${index}`}>
+              <strong>{item.title}</strong> — {item.detail}
+            </p>
+          ))}
+        </>
+      )}
+      {section === "contact" && (
+        <>
+          <h2 className="mt-4 text-2xl font-semibold">{fr.contact.title}</h2>
+          <p className="mt-3">{fr.contact.introduction}</p>
+          <p className="mt-2">{document.site.contact.email}</p>
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {document.site.socialProfiles
+              .filter((profile) => profile.is_active)
+              .map((profile) => (
+                <li key={profile.id}>{profile.label}</li>
+              ))}
+          </ul>
+        </>
+      )}
+      {section === "settings" && (
+        <>
+          <h2 className="mt-4 text-2xl font-semibold">{document.site.brandName}</h2>
+          <p className="mt-2 text-sm">{document.site.seo.title.fr}</p>
+          <p className="mt-2 text-sm text-[#E8E8E8]">{document.site.seo.description.fr}</p>
+          <img
+            alt=""
+            className="mt-4 max-h-32 max-w-56 object-contain"
+            src={document.site.media.logo}
+          />
+        </>
+      )}
     </section>
   );
 }
 
 function EditorCard({ children, title }: { children: ReactNode; title: string }) {
+  const { t } = useAdminLanguage();
   return (
     <section className="grid gap-5 border border-[#6B6B6B] p-5 sm:p-6">
-      <h2 className="text-xl font-medium">{title}</h2>
+      <h2 className="text-xl font-medium">{t(title)}</h2>
       {children}
     </section>
   );
@@ -1159,13 +1609,14 @@ function LocalizedInput({
   multiline?: boolean;
   rows?: number;
 }) {
+  const { t } = useAdminLanguage();
   const Control = multiline ? "textarea" : "input";
   return (
     <fieldset className="grid gap-3">
-      <legend className="mb-1 text-sm font-medium">{label}</legend>
+      <legend className="mb-1 text-sm font-medium">{t(label)}</legend>
       {(["fr", "en"] as const).map((language) => (
         <label className="grid gap-1 text-sm" key={language}>
-          <span>{language === "fr" ? "Français" : "English"}</span>
+          <span>{t(language === "fr" ? "Français" : "English")}</span>
           <Control
             className="min-h-10 w-full border border-[#6B6B6B] bg-black px-3 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#172A46]"
             onChange={(event) => onChange({ ...value, [language]: event.currentTarget.value })}
@@ -1191,9 +1642,10 @@ function TextInput({
   type?: string;
   maxLength?: number;
 }) {
+  const { t } = useAdminLanguage();
   return (
     <label className="grid gap-1 text-sm">
-      <span>{label}</span>
+      <span>{t(label)}</span>
       <input
         className="min-h-10 w-full border border-[#6B6B6B] bg-black px-3 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#172A46]"
         maxLength={maxLength}
@@ -1206,9 +1658,10 @@ function TextInput({
 }
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const { t } = useAdminLanguage();
   return (
     <Button
-      aria-label={label}
+      aria-label={t(label)}
       className="border border-[#6B6B6B] text-white hover:bg-[#172A46]"
       onClick={onClick}
       size="icon"
@@ -1229,10 +1682,11 @@ function MoveButtons({
   length: number;
   onMove: (target: number) => void;
 }) {
+  const { t } = useAdminLanguage();
   return (
     <div className="flex gap-1">
       <Button
-        aria-label="Déplacer vers le haut"
+        aria-label={t("Déplacer vers le haut")}
         className="border border-[#6B6B6B] text-white hover:bg-[#172A46]"
         disabled={index === 0}
         onClick={() => onMove(index - 1)}
@@ -1243,7 +1697,7 @@ function MoveButtons({
         <ArrowUp aria-hidden="true" className="size-4" />
       </Button>
       <Button
-        aria-label="Déplacer vers le bas"
+        aria-label={t("Déplacer vers le bas")}
         className="border border-[#6B6B6B] text-white hover:bg-[#172A46]"
         disabled={index === length - 1}
         onClick={() => onMove(index + 1)}
@@ -1267,17 +1721,77 @@ function moveItem<T>(items: T[], from: number, to: number): T[] {
 }
 
 function linesToList(value: string): string[] {
-  return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 function localizedLabel(value: string): string {
-  return value.replace(/([A-Z])/g, " $1").replace(/^./, (character) => character.toUpperCase());
+  const labels: Record<string, string> = {
+    eyebrow: "Surtitre",
+    signatureLabel: "Libellé de signature",
+    photoAlt: "Texte alternatif du portrait",
+    photoCaption: "Légende du portrait",
+    contactCta: "Lien vers le contact",
+    trainingHeading: "Titre de la formation",
+    educationHeading: "Titre de la formation académique",
+    practiceHeading: "Titre de la pratique",
+    practiceDescription: "Description de la pratique",
+    pendingNote: "Note en attente",
+    emailLabel: "Libellé de l’adresse e-mail",
+    socialLabel: "Libellé des réseaux sociaux",
+    formName: "Nom du formulaire",
+    formEmail: "E-mail du formulaire",
+    formSubject: "Sujet du formulaire",
+    formSubjectPlaceholder: "Indication du sujet",
+    formMessage: "Message du formulaire",
+    formNamePlaceholder: "Indication du nom",
+    formMessagePlaceholder: "Indication du message",
+    formSubmitButton: "Bouton d’envoi",
+    formSending: "Message pendant l’envoi",
+    formSent: "Message après envoi",
+    formError: "Message d’erreur",
+    overline: "Surtitre",
+    heading: "Titre",
+    description: "Description",
+    signature: "Signature",
+    navigationTitle: "Titre de navigation",
+    about: "À propos",
+    contact: "Contact",
+    backToTop: "Retour en haut",
+    projectHeading: "Titre des projets",
+    back: "Retour",
+    context: "Contexte",
+    objective: "Objectif",
+    problem: "Problématique",
+    role: "Rôle",
+    collaboration: "Collaboration",
+    missions: "Missions",
+    approach: "Approche",
+    tools: "Outils",
+    toolsEmpty: "Message sans outils",
+    deliverables: "Livrables",
+    results: "Résultats",
+    toComplete: "Éléments à compléter",
+    gallery: "Galerie",
+    documents: "Documents",
+    nextProject: "Projet suivant",
+    openDocument: "Ouvrir le document",
+  };
+  return (
+    labels[value] ??
+    value.replace(/([A-Z])/g, " $1").replace(/^./, (character) => character.toUpperCase())
+  );
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string, language: "fr" | "en"): string {
   const time = Date.parse(value);
   if (!Number.isFinite(time)) return "Date indisponible";
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(time);
+  return new Intl.DateTimeFormat(language === "fr" ? "fr-FR" : "en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(time);
 }
 
 function sameContent(left: PortfolioCmsDocument, right: PortfolioCmsDocument): boolean {
