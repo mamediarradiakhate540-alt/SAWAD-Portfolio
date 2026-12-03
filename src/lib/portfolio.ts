@@ -20,7 +20,6 @@ import starbucks from '@/assets/graphic-design/Logo Starbuks.jpg';
 import twitter from '@/assets/graphic-design/Logo Twitter JPG.jpg';
 import cvPdf from '@/assets/CV_2026-11-14_Mame Diarra_Diakhate.pdf';
 import jojIdentity from '@/assets/projects/joj-dakar/Logo JOJ Dakar 2026-05.jpg';
-import jojCharter from '@/assets/projects/joj-dakar/CHARTE GRAPHIQUE.pdf';
 import inaLogo from '@/assets/projects/ina-store/Logo INA.png';
 import inaDesktop from '@/assets/projects/ina-store/Maquette Desktop.pdf';
 import inaMobile from '@/assets/projects/ina-store/Maquette Mobile.pdf';
@@ -167,7 +166,6 @@ export const projects: PortfolioProject[] = [
       tools: { fr: ['Figma', 'Illustrator', 'Photoshop', 'Canva'], en: ['Figma', 'Illustrator', 'Photoshop', 'Canva'] },
     },
     gallery: [image(jojIdentity, 'Identité visuelle JOJ Dakar 2026', 'Dakar 2026 Youth Olympic Games visual identity')],
-    attachments: [document(jojCharter, 'Charte graphique JOJ Dakar 2026 (PDF)', 'Dakar 2026 visual guidelines (PDF)')],
   },
   {
     slug: 'ina-store',
@@ -460,3 +458,5 @@ export function portfolioHead(title: string, description: string) {
     ],
   };
 }
+
+
