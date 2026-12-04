@@ -757,10 +757,12 @@ export function PortfolioResourceManagement({ mode }: Props) {
             </p>
           ) : (
             <>
-    <div className="hidden overflow-x-auto border border-[#6B6B6B] md:block">
+    
+
+<div className="hidden overflow-x-auto border border-[#6B6B6B] md:block">
   <table
     className="w-full min-w-[760px] border-collapse text-left text-sm"
-    style={{ backgroundColor: "#000000", color: "#FFFFFF" }}
+    style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
   >
     <thead>
       <tr>
@@ -773,9 +775,9 @@ export function PortfolioResourceManagement({ mode }: Props) {
         ].map((heading) => (
           <th
             key={heading}
-            className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide"
+            className="px-4 py-3 text-xs font-medium uppercase tracking-wide"
             style={{
-              backgroundColor: "#242424",
+              backgroundColor: "#000000",
               color: "#FFFFFF",
               borderBottom: "1px solid #6B6B6B",
             }}
@@ -788,60 +790,51 @@ export function PortfolioResourceManagement({ mode }: Props) {
 
     <tbody>
       {filteredResources.map((resource) => (
-        <tr
-          key={resource.id}
-          style={{
-            backgroundColor: "#000000",
-            color: "#FFFFFF",
-            borderBottom: "1px solid #6B6B6B",
-          }}
-        >
-          <td className="max-w-[20rem] px-4 py-4" style={{ color: "#FFFFFF" }}>
-            <p className="break-words font-medium">{resource.title.fr}</p>
-            <p className="mt-1 break-words text-xs" style={{ color: "#E8E8E8" }}>
-              {resource.title.en}
-            </p>
-
-            {resource.description?.fr && (
-              <p className="mt-2 line-clamp-2 text-xs" style={{ color: "#E8E8E8" }}>
-                {resource.description.fr}
-              </p>
-            )}
-
-            {(resource.module || resource.topic || resource.competency) && (
-              <p className="mt-1 text-xs" style={{ color: "#E8E8E8" }}>
-                {[resource.module, resource.topic, resource.competency]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
-
-            <p className="mt-1 text-xs" style={{ color: "#E8E8E8" }}>
+        <tr key={resource.id}>
+          <td
+            className="border-b border-[#6B6B6B] px-4 py-3"
+            style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
+          >
+            <div className="font-medium">
+              {resource.title[language] || resource.title.fr}
+            </div>
+            <div className="mt-1 text-xs">
               {t(resource.is_published ? "Publié" : "Brouillon")}
-            </p>
+            </div>
           </td>
 
-          <td className="px-4 py-4" style={{ color: "#FFFFFF" }}>
+          <td
+            className="border-b border-[#6B6B6B] px-4 py-3"
+            style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
+          >
             {t(getResourceTypeLabel(resource.resource_type))}
           </td>
 
-          <td className="px-4 py-4" style={{ color: "#FFFFFF" }}>
+          <td
+            className="border-b border-[#6B6B6B] px-4 py-3"
+            style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
+          >
             {t(getResourceFormat(resource))}
           </td>
 
-          <td className="whitespace-nowrap px-4 py-4" style={{ color: "#FFFFFF" }}>
+          <td
+            className="border-b border-[#6B6B6B] px-4 py-3"
+            style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
+          >
             {addedDateLabel(resource.created_at, language)}
           </td>
 
-          <td className="px-4 py-4" style={{ color: "#FFFFFF" }}>
-            <div className="flex flex-wrap gap-x-3 gap-y-2">
+          <td
+            className="border-b border-[#6B6B6B] px-4 py-3"
+            style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
+          >
+            <div className="flex flex-wrap gap-3">
               {resource.signed_url && (
                 <a
                   className="underline underline-offset-4"
                   href={resource.signed_url}
                   rel="noreferrer"
                   target="_blank"
-                  style={{ color: "#FFFFFF" }}
                 >
                   {t("Ouvrir le fichier")}
                 </a>
@@ -853,7 +846,6 @@ export function PortfolioResourceManagement({ mode }: Props) {
                   href={resource.external_url}
                   rel="noreferrer"
                   target="_blank"
-                  style={{ color: "#FFFFFF" }}
                 >
                   {t("Ouvrir le lien")}
                 </a>
@@ -865,7 +857,6 @@ export function PortfolioResourceManagement({ mode }: Props) {
                   href={resource.verification_url}
                   rel="noreferrer"
                   target="_blank"
-                  style={{ color: "#FFFFFF" }}
                 >
                   {t("Vérifier")}
                 </a>
@@ -876,17 +867,15 @@ export function PortfolioResourceManagement({ mode }: Props) {
                 disabled={busy}
                 onClick={() => startEdit(resource)}
                 type="button"
-                style={{ color: "#FFFFFF" }}
               >
                 {t("Modifier")}
               </button>
 
               <button
                 className="underline underline-offset-4 disabled:opacity-50"
-                disabled={busy}
                 onClick={() => void handleDelete(resource)}
+                disabled={busy}
                 type="button"
-                style={{ color: "#FFFFFF" }}
               >
                 {t("Supprimer")}
               </button>
@@ -897,6 +886,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
     </tbody>
   </table>
 </div>
+
               <ul className="grid gap-3 md:hidden">
                 {filteredResources.map((resource) => (
                   <li className="border border-[#6B6B6B] p-4" key={resource.id}>
