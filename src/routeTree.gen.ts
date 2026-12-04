@@ -10,14 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminPathRouteImport } from './routes/$adminPath'
 import { Route as AProposRouteImport } from './routes/a-propos'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CompetencesRouteImport } from './routes/competences'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ParcoursRouteImport } from './routes/parcours'
 import { Route as ProjetsRouteImport } from './routes/projets'
-import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AdminLoginRouteImport } from './routes/admin_.login'
+import { Route as AdminPathIndexRouteImport } from './routes/$adminPath.index'
+import { Route as AdminPathLoginRouteImport } from './routes/$adminPath_.login'
 import { Route as ProjetsSlugRouteImport } from './routes/projets_.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,14 +25,14 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminPathRoute = AdminPathRouteImport.update({
+  id: '/$adminPath',
+  path: '/$adminPath',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AProposRoute = AProposRouteImport.update({
   id: '/a-propos',
   path: '/a-propos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompetencesRoute = CompetencesRouteImport.update({
@@ -55,14 +55,14 @@ const ProjetsRoute = ProjetsRouteImport.update({
   path: '/projets',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
+const AdminPathIndexRoute = AdminPathIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AdminRoute,
+  getParentRoute: () => AdminPathRoute,
 } as any)
-const AdminLoginRoute = AdminLoginRouteImport.update({
-  id: '/admin_/login',
-  path: '/admin/login',
+const AdminPathLoginRoute = AdminPathLoginRouteImport.update({
+  id: '/$adminPath_/login',
+  path: '/$adminPath/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjetsSlugRoute = ProjetsSlugRouteImport.update({
@@ -73,15 +73,15 @@ const ProjetsSlugRoute = ProjetsSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$adminPath': typeof AdminPathRouteWithChildren
   '/a-propos': typeof AProposRoute
-  '/admin': typeof AdminRouteWithChildren
   '/competences': typeof CompetencesRoute
   '/contact': typeof ContactRoute
   '/parcours': typeof ParcoursRoute
   '/projets': typeof ProjetsRoute
-  '/admin/login': typeof AdminLoginRoute
+  '/$adminPath/login': typeof AdminPathLoginRoute
   '/projets/$slug': typeof ProjetsSlugRoute
-  '/admin/': typeof AdminIndexRoute
+  '/$adminPath/': typeof AdminPathIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -90,36 +90,36 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/parcours': typeof ParcoursRoute
   '/projets': typeof ProjetsRoute
-  '/admin/login': typeof AdminLoginRoute
+  '/$adminPath/login': typeof AdminPathLoginRoute
   '/projets/$slug': typeof ProjetsSlugRoute
-  '/admin': typeof AdminIndexRoute
+  '/$adminPath': typeof AdminPathIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$adminPath': typeof AdminPathRouteWithChildren
   '/a-propos': typeof AProposRoute
-  '/admin': typeof AdminRouteWithChildren
   '/competences': typeof CompetencesRoute
   '/contact': typeof ContactRoute
   '/parcours': typeof ParcoursRoute
   '/projets': typeof ProjetsRoute
-  '/admin_/login': typeof AdminLoginRoute
+  '/$adminPath_/login': typeof AdminPathLoginRoute
   '/projets_/$slug': typeof ProjetsSlugRoute
-  '/admin/': typeof AdminIndexRoute
+  '/$adminPath/': typeof AdminPathIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$adminPath'
     | '/a-propos'
-    | '/admin'
     | '/competences'
     | '/contact'
     | '/parcours'
     | '/projets'
-    | '/admin/login'
+    | '/$adminPath/login'
     | '/projets/$slug'
-    | '/admin/'
+    | '/$adminPath/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -128,32 +128,32 @@ export interface FileRouteTypes {
     | '/contact'
     | '/parcours'
     | '/projets'
-    | '/admin/login'
+    | '/$adminPath/login'
     | '/projets/$slug'
-    | '/admin'
+    | '/$adminPath'
   id:
     | '__root__'
     | '/'
+    | '/$adminPath'
     | '/a-propos'
-    | '/admin'
     | '/competences'
     | '/contact'
     | '/parcours'
     | '/projets'
-    | '/admin_/login'
+    | '/$adminPath_/login'
     | '/projets_/$slug'
-    | '/admin/'
+    | '/$adminPath/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminPathRoute: typeof AdminPathRouteWithChildren
   AProposRoute: typeof AProposRoute
-  AdminRoute: typeof AdminRouteWithChildren
   CompetencesRoute: typeof CompetencesRoute
   ContactRoute: typeof ContactRoute
   ParcoursRoute: typeof ParcoursRoute
   ProjetsRoute: typeof ProjetsRoute
-  AdminLoginRoute: typeof AdminLoginRoute
+  AdminPathLoginRoute: typeof AdminPathLoginRoute
   ProjetsSlugRoute: typeof ProjetsSlugRoute
 }
 
@@ -166,18 +166,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$adminPath': {
+      id: '/$adminPath'
+      path: '/$adminPath'
+      fullPath: '/$adminPath'
+      preLoaderRoute: typeof AdminPathRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/a-propos': {
       id: '/a-propos'
       path: '/a-propos'
       fullPath: '/a-propos'
       preLoaderRoute: typeof AProposRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/competences': {
@@ -208,18 +208,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjetsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/': {
-      id: '/admin/'
+    '/$adminPath/': {
+      id: '/$adminPath/'
       path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof AdminRoute
+      fullPath: '/$adminPath/'
+      preLoaderRoute: typeof AdminPathIndexRouteImport
+      parentRoute: typeof AdminPathRoute
     }
-    '/admin_/login': {
-      id: '/admin_/login'
-      path: '/admin/login'
-      fullPath: '/admin/login'
-      preLoaderRoute: typeof AdminLoginRouteImport
+    '/$adminPath_/login': {
+      id: '/$adminPath_/login'
+      path: '/$adminPath/login'
+      fullPath: '/$adminPath/login'
+      preLoaderRoute: typeof AdminPathLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projets_/$slug': {
@@ -232,25 +232,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AdminRouteChildren {
-  AdminIndexRoute: typeof AdminIndexRoute
+interface AdminPathRouteChildren {
+  AdminPathIndexRoute: typeof AdminPathIndexRoute
 }
 
-const AdminRouteChildren: AdminRouteChildren = {
-  AdminIndexRoute: AdminIndexRoute,
+const AdminPathRouteChildren: AdminPathRouteChildren = {
+  AdminPathIndexRoute: AdminPathIndexRoute,
 }
 
-const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+const AdminPathRouteWithChildren = AdminPathRoute._addFileChildren(
+  AdminPathRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminPathRoute: AdminPathRouteWithChildren,
   AProposRoute: AProposRoute,
-  AdminRoute: AdminRouteWithChildren,
   CompetencesRoute: CompetencesRoute,
   ContactRoute: ContactRoute,
   ParcoursRoute: ParcoursRoute,
   ProjetsRoute: ProjetsRoute,
-  AdminLoginRoute: AdminLoginRoute,
+  AdminPathLoginRoute: AdminPathLoginRoute,
   ProjetsSlugRoute: ProjetsSlugRoute,
 }
 export const routeTree = rootRouteImport

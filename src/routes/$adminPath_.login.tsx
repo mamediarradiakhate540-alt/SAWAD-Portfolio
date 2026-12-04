@@ -1,18 +1,35 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff } from "lucide-react";
 
 import { AdminLanguageProvider, useAdminLanguage } from "@/components/admin/admin-language";
 import { Button } from "@/components/ui/button";
+import { ADMIN_PATH, isConfiguredAdminPath } from "@/lib/admin-path";
 import { checkPortfolioAdminSession, signInPortfolioAdmin } from "@/lib/supabase/auth-functions";
 
-export const Route = createFileRoute("/admin_/login")({
+function formatRetryTime(seconds: number, language: "fr" | "en"): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  if (minutes === 0) {
+    return language === "fr" ? `${remainingSeconds} s` : `${remainingSeconds} sec`;
+  }
+  return language === "fr"
+    ? `${minutes} min ${remainingSeconds} s`
+    : `${minutes} min ${remainingSeconds} sec`;
+}
+
+export const Route = createFileRoute("/$adminPath_/login")({
   head: () => ({
     meta: [
       { title: "Connexion administrateur | SAWĀD" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
+  beforeLoad: ({ params }) => {
+    if (!isConfiguredAdminPath(params.adminPath)) {
+      throw notFound();
+    }
+  },
   component: AdminLoginPage,
 });
 
@@ -32,6 +49,8 @@ function AdminLoginPageContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -42,7 +61,11 @@ function AdminLoginPageContent() {
         if (!active) return;
 
         if (session.isAdmin) {
-          await navigate({ to: "/admin", replace: true });
+          await navigate({
+            to: "/$adminPath",
+            params: { adminPath: ADMIN_PATH },
+            replace: true,
+          });
         } else if (session.error === "not_admin") {
           setMessage("Cette session n’est pas autorisée à accéder à cet espace.");
         } else if (session.error === "verification_failed") {
@@ -62,10 +85,30 @@ function AdminLoginPageContent() {
     };
   }, [navigate]);
 
+  useEffect(() => {
+    if (blockedUntil === null) return;
+    const deadline = blockedUntil;
+
+    function updateCountdown() {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRetryAfterSeconds(remaining);
+      if (remaining === 0) {
+        setBlockedUntil(null);
+        setMessage((current) => (current === "Trop de tentatives de connexion." ? "" : current));
+      }
+    }
+
+    updateCountdown();
+    const timer = window.setInterval(updateCountdown, 1000);
+    return () => window.clearInterval(timer);
+  }, [blockedUntil]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
     setMessage("");
+    setBlockedUntil(null);
+    setRetryAfterSeconds(0);
 
     try {
       const result = await signInPortfolioAdmin({
@@ -73,16 +116,28 @@ function AdminLoginPageContent() {
       });
 
       if (!result.ok) {
-        setMessage(
-          result.code === "invalid_credentials"
-            ? "Adresse e-mail ou mot de passe incorrect."
-            : "La connexion est momentanément indisponible. Réessayez.",
-        );
+        if (result.code === "rate_limited") {
+          setBlockedUntil(Date.now() + result.retryAfterSeconds * 1000);
+          setRetryAfterSeconds(result.retryAfterSeconds);
+          setMessage("Trop de tentatives de connexion.");
+        } else {
+          setMessage(
+            result.code === "invalid_credentials"
+              ? "Adresse e-mail ou mot de passe incorrect."
+              : "La connexion est momentanément indisponible. Réessayez.",
+          );
+        }
         return;
       }
 
       setPassword("");
-      await navigate({ to: "/admin", replace: true });
+      setBlockedUntil(null);
+      setRetryAfterSeconds(0);
+      await navigate({
+        to: "/$adminPath",
+        params: { adminPath: ADMIN_PATH },
+        replace: true,
+      });
     } catch {
       setMessage(
         "Adresse e-mail ou mot de passe incorrect, ou service momentanément indisponible.",
@@ -188,13 +243,15 @@ function AdminLoginPageContent() {
               className="border-l-2 border-[#172A46] pl-3 text-sm leading-6 text-[#E8E8E8]"
               role="alert"
             >
-              {t(message)}
+              {message === "Trop de tentatives de connexion." && retryAfterSeconds > 0
+                ? `${t(message)} ${t("Réessayez dans")} ${formatRetryTime(retryAfterSeconds, language)}.`
+                : t(message)}
             </p>
           )}
 
           <Button
             className="min-h-12 w-full bg-[#FFFFFF] text-[#000000] hover:bg-[#E8E8E8]"
-            disabled={pending}
+            disabled={pending || retryAfterSeconds > 0}
             type="submit"
             variant="editorial"
           >

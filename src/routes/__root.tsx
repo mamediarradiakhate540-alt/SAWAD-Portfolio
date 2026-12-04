@@ -12,6 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { PortfolioShell } from "@/components/portfolio/shell";
+import { ADMIN_BASE_PATH } from "@/lib/admin-path";
 import { defaultPortfolioCmsDocument } from "@/lib/portfolio-cms-defaults";
 import { getPublishedPortfolioContent } from "@/lib/supabase/portfolio-content-functions";
 import { getPublicPortfolioSiteControls } from "@/lib/supabase/portfolio-site-controls";
@@ -80,7 +81,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: async ({ location }) => {
-    if (location.pathname === "/admin" || location.pathname.startsWith("/admin/")) {
+    if (
+      location.pathname === ADMIN_BASE_PATH ||
+      location.pathname.startsWith(`${ADMIN_BASE_PATH}/`)
+    ) {
       return { cmsContent: null, siteControls: null };
     }
 

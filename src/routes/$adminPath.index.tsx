@@ -11,6 +11,7 @@ import { PortfolioBadgeManagement } from "@/components/admin/portfolio-badge-man
 import { PortfolioMessageInbox } from "@/components/admin/portfolio-message-inbox";
 import { PortfolioAnalyticsDashboard } from "@/components/admin/portfolio-analytics-dashboard";
 import { useAdminLanguage } from "@/components/admin/admin-language";
+import { ADMIN_PATH } from "@/lib/admin-path";
 import {
   PortfolioContentManagement,
   type PortfolioCmsSection,
@@ -30,7 +31,7 @@ const cmsSections = new Set<PortfolioCmsSection>([
   "settings",
 ]);
 
-export const Route = createFileRoute("/admin/")({
+export const Route = createFileRoute("/$adminPath/")({
   validateSearch: (search: Record<string, unknown>) => {
     const projectId = search["projectId"];
     const section = search["section"];
@@ -55,11 +56,12 @@ export const Route = createFileRoute("/admin/")({
 
 function AdminDashboard() {
   const { section, projectId } = Route.useSearch();
-  const navigate = useNavigate({ from: "/admin" });
+  const navigate = useNavigate({ from: "/$adminPath" });
 
   function showProjects(id?: string, section: "projects" | "media" = "projects") {
     return navigate({
-      to: "/admin",
+      to: "/$adminPath",
+      params: { adminPath: ADMIN_PATH },
       search: {
         section,
         ...(id ? { projectId: id } : {}),
@@ -68,18 +70,19 @@ function AdminDashboard() {
   }
 
   function showCmsSection(section: PortfolioCmsSection) {
-    return navigate({ to: "/admin", search: { section } });
+    return navigate({ to: "/$adminPath", params: { adminPath: ADMIN_PATH }, search: { section } });
   }
 
   function showFeatureSection(
     section: "learning" | "certifications" | "profile" | "badge" | "maintenance",
   ) {
-    return navigate({ to: "/admin", search: { section } });
+    return navigate({ to: "/$adminPath", params: { adminPath: ADMIN_PATH }, search: { section } });
   }
 
   function showDashboard() {
     return navigate({
-      to: "/admin",
+      to: "/$adminPath",
+      params: { adminPath: ADMIN_PATH },
       search: {},
     });
   }

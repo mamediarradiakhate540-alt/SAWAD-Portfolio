@@ -11,7 +11,8 @@ type Credentials = {
 
 type SignInResult =
   | { ok: true }
-  | { ok: false; code: "invalid_credentials" | "unavailable" };
+  | { ok: false; code: "invalid_credentials" | "unavailable" }
+  | { ok: false; code: "rate_limited"; retryAfterSeconds: number };
 
 const signInApiErrorCategories = {
   invalid_credentials: "SIGNIN_INVALID_CREDENTIALS",
@@ -46,13 +47,15 @@ type SignInDiagnosticEvent =
   | "RPC_TRUE"
   | "RPC_FALSE"
   | "RPC_UNEXPECTED"
-  | "RPC_ERROR";
+  | "RPC_ERROR"
+  | "RATE_LIMIT_ERROR";
 
 type SignInDiagnosticStep =
   | "CLIENT_CREATE"
   | "SIGNIN"
   | "GETUSER"
   | "RPC"
+  | "RATE_LIMIT"
   | "SSR_SESSION";
 
 function isSignInApiErrorCode(code: string): code is SignInApiErrorCode {
@@ -151,6 +154,34 @@ function validateCredentials(input: unknown): Credentials | null {
   }
 }
 
+async function getTrustedClientIp(): Promise<string | null> {
+  const { getRequestHeader } = await import("@tanstack/react-start/server");
+  const forwardedFor = getRequestHeader("x-forwarded-for");
+  const candidate =
+    getRequestHeader("x-real-ip")?.trim() ||
+    (typeof forwardedFor === "string" ? forwardedFor.split(",").at(-1)?.trim() : undefined);
+
+  if (!candidate && import.meta.env.DEV) {
+    return "127.0.0.1";
+  }
+  if (!candidate) {
+    return null;
+  }
+
+  const { isIP } = await import("node:net");
+  return isIP(candidate) ? candidate : null;
+}
+
+function rateLimitedResult(blockedUntil: string | null): SignInResult | null {
+  const timestamp = blockedUntil ? Date.parse(blockedUntil) : NaN;
+  const retryAfterSeconds = Number.isFinite(timestamp)
+    ? Math.ceil((timestamp - Date.now()) / 1000)
+    : 0;
+  if (retryAfterSeconds <= 0) return null;
+
+  return { ok: false, code: "rate_limited", retryAfterSeconds };
+}
+
 export const signInPortfolioAdmin = createServerFn({ method: "POST" })
   .inputValidator(validateCredentials)
   .handler(async ({ data }): Promise<SignInResult> => {
@@ -171,6 +202,34 @@ export const signInPortfolioAdmin = createServerFn({ method: "POST" })
       import.meta.env["VITE_SUPABASE_ANON_KEY"];
 
     if (!url || !key) {
+      return unavailable();
+    }
+
+    let clientIp: string | null;
+    let rateAttempt: {
+      allowed: boolean;
+      blockedUntil: string | null;
+    };
+    const { registerAdminLoginAttempt } = await import("./admin-login-rate-limit");
+    try {
+      clientIp = await getTrustedClientIp();
+      if (!clientIp) {
+        return unavailable();
+      }
+
+      rateAttempt = await registerAdminLoginAttempt(data.email, clientIp, "begin");
+    } catch {
+      logSignInDiagnostic("RATE_LIMIT_ERROR");
+      return unavailable();
+    }
+
+    const existingBlock = rateLimitedResult(rateAttempt.blockedUntil);
+    if (!rateAttempt.allowed && existingBlock) {
+      setResponseStatus(429);
+      return existingBlock;
+    }
+    if (!rateAttempt.allowed) {
+      logSignInDiagnostic("RATE_LIMIT_ERROR");
       return unavailable();
     }
 
@@ -195,6 +254,11 @@ export const signInPortfolioAdmin = createServerFn({ method: "POST" })
           logSignInError(signInError);
         } else {
           logSignInDiagnostic("SIGNIN_UNKNOWN_ERROR");
+        }
+        const blocked = rateLimitedResult(rateAttempt.blockedUntil);
+        if (blocked) {
+          setResponseStatus(429);
+          return blocked;
         }
         setResponseStatus(401);
         return { ok: false, code: "invalid_credentials" };
@@ -242,8 +306,16 @@ export const signInPortfolioAdmin = createServerFn({ method: "POST" })
 
       if (isAdmin !== true) {
         setResponseStatus(401);
+        const blocked = rateLimitedResult(rateAttempt.blockedUntil);
+        if (blocked) {
+          setResponseStatus(429);
+          return blocked;
+        }
         return { ok: false, code: "invalid_credentials" };
       }
+
+      step = "RATE_LIMIT";
+      await registerAdminLoginAttempt(data.email, clientIp, "success");
 
       step = "SSR_SESSION";
       const { createSupabaseServerClient } = await import("./server");

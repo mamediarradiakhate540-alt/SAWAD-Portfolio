@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import {
   createFileRoute,
   Link,
+  notFound,
   redirect,
   useNavigate,
   type ErrorComponentProps,
@@ -31,13 +32,18 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { AdminLanguageProvider, useAdminLanguage } from "@/components/admin/admin-language";
+import { ADMIN_PATH, isConfiguredAdminPath } from "@/lib/admin-path";
 import { checkPortfolioAdminSession, signOutPortfolioAdmin } from "@/lib/supabase/auth-functions";
 
-export const Route = createFileRoute("/admin")({
+export const Route = createFileRoute("/$adminPath")({
   head: () => ({
     meta: [{ title: "Administration SAWĀD" }, { name: "robots", content: "noindex, nofollow" }],
   }),
-  beforeLoad: async () => {
+  beforeLoad: async ({ params }) => {
+    if (!isConfiguredAdminPath(params.adminPath)) {
+      throw notFound();
+    }
+
     const session = await checkPortfolioAdminSession();
 
     if (session.isAdmin) {
@@ -45,7 +51,11 @@ export const Route = createFileRoute("/admin")({
     }
 
     if (session.error === "unauthenticated") {
-      throw redirect({ to: "/admin/login", replace: true });
+      throw redirect({
+        to: "/$adminPath/login",
+        params: { adminPath: ADMIN_PATH },
+        replace: true,
+      });
     }
 
     if (session.error === "not_admin") {
@@ -131,16 +141,18 @@ function AdminLayoutContent() {
           >
             <Link
               className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+              params={{ adminPath: ADMIN_PATH }}
               search={{}}
-              to="/admin"
+              to="/$adminPath"
             >
               <LayoutDashboard aria-hidden="true" className="size-4" />
               {t("Tableau de bord")}
             </Link>
             <Link
               className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+              params={{ adminPath: ADMIN_PATH }}
               search={{ section: "analytics" }}
-              to="/admin"
+              to="/$adminPath"
             >
               <BarChart3 aria-hidden="true" className="size-4" />
               {t("Statistiques")}
@@ -183,48 +195,54 @@ function AdminLayoutContent() {
             </AdminNavigationLink>
             <Link
               className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+              params={{ adminPath: ADMIN_PATH }}
               search={{ section: "messages" }}
-              to="/admin"
+              to="/$adminPath"
             >
               <Mail aria-hidden="true" className="size-4" />
               {t("Messagerie")}
             </Link>
             <Link
               className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+              params={{ adminPath: ADMIN_PATH }}
               search={{ section: "projects" }}
-              to="/admin"
+              to="/$adminPath"
             >
               <FolderKanban aria-hidden="true" className="size-4" />
               {t("Projets")}
             </Link>
             <Link
               className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+              params={{ adminPath: ADMIN_PATH }}
               search={{ section: "media" }}
-              to="/admin"
+              to="/$adminPath"
             >
               <Image aria-hidden="true" className="size-4" />
               {t("Médias")}
             </Link>
             <Link
               className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+              params={{ adminPath: ADMIN_PATH }}
               search={{ section: "profile" }}
-              to="/admin"
+              to="/$adminPath"
             >
               <UserRound aria-hidden="true" className="size-4" />
               {t("Mon profil")}
             </Link>
             <Link
               className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+              params={{ adminPath: ADMIN_PATH }}
               search={{ section: "badge" }}
-              to="/admin"
+              to="/$adminPath"
             >
               <BadgeCheck aria-hidden="true" className="size-4" />
               {t("Badge professionnel")}
             </Link>
             <Link
               className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+              params={{ adminPath: ADMIN_PATH }}
               search={{ section: "maintenance" }}
-              to="/admin"
+              to="/$adminPath"
             >
               <Wrench aria-hidden="true" className="size-4" />
               {t("Maintenance")}
@@ -274,8 +292,9 @@ function AdminNavigationLink({
   return (
     <Link
       className="flex shrink-0 items-center gap-3 border border-transparent px-4 py-3 text-sm text-[#6B6B6B] transition-colors hover:border-[#E8E8E8] hover:bg-[#F7F7F7] hover:text-[#000000]"
+      params={{ adminPath: ADMIN_PATH }}
       search={{ section }}
-      to="/admin"
+      to="/$adminPath"
     >
       {icon}
       {children}
@@ -300,7 +319,11 @@ function LogoutButton() {
         return;
       }
 
-      await navigate({ to: "/admin/login", replace: true });
+      await navigate({
+        to: "/$adminPath/login",
+        params: { adminPath: ADMIN_PATH },
+        replace: true,
+      });
     } catch {
       setError(true);
     } finally {

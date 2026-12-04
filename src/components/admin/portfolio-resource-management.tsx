@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -104,9 +105,42 @@ function dateLabel(value: string, language: "fr" | "en"): string {
     : "Date indisponible";
 }
 
+function addedDateLabel(value: string, language: "fr" | "en"): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat(language === "fr" ? "fr-FR" : "en", { dateStyle: "medium" }).format(
+        date,
+      )
+    : language === "fr"
+      ? "Date indisponible"
+      : "Date unavailable";
+}
+
 function getResourceTypeLabel(type: PortfolioAdminResourceType): string {
   if (type === "certification") return "Certification";
   return type === "course" ? "Cours" : "Ressource";
+}
+
+function getResourceFormat(resource: PortfolioAdminResource): string {
+  if (resource.object_path) {
+    const extension = resource.object_path.split(".").pop()?.toLowerCase();
+    return extension === "pdf" ? "PDF" : "Fichier";
+  }
+  return resource.external_url ? "Lien externe" : "—";
+}
+
+function uniqueResourceValues(
+  resources: PortfolioAdminResource[],
+  field: "module" | "topic" | "competency",
+): string[] {
+  return Array.from(
+    new Set(
+      resources.flatMap((resource) => {
+        const value = resource[field];
+        return value ? [value] : [];
+      }),
+    ),
+  ).sort((a, b) => a.localeCompare(b, "fr"));
 }
 
 export function PortfolioResourceManagement({ mode }: Props) {
@@ -120,6 +154,10 @@ export function PortfolioResourceManagement({ mode }: Props) {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [search, setSearch] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("");
+  const [topicFilter, setTopicFilter] = useState("");
+  const [competencyFilter, setCompetencyFilter] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -318,6 +356,32 @@ export function PortfolioResourceManagement({ mode }: Props) {
             : resource.resource_type !== "certification",
         )
       : [];
+  const modules = uniqueResourceValues(resources, "module");
+  const topics = uniqueResourceValues(resources, "topic");
+  const competencies = uniqueResourceValues(resources, "competency");
+  const normalizedSearch = search.trim().toLocaleLowerCase(language === "fr" ? "fr" : "en");
+  const filteredResources = resources.filter((resource) => {
+    const searchable = [
+      resource.title.fr,
+      resource.title.en,
+      resource.description?.fr ?? "",
+      resource.description?.en ?? "",
+      resource.module ?? "",
+      resource.topic ?? "",
+      resource.competency ?? "",
+      resource.issuer ?? "",
+      resource.object_path?.split("/").pop() ?? "",
+    ]
+      .join(" ")
+      .toLocaleLowerCase(language === "fr" ? "fr" : "en");
+
+    return (
+      (!normalizedSearch || searchable.includes(normalizedSearch)) &&
+      (!moduleFilter || resource.module === moduleFilter) &&
+      (!topicFilter || resource.topic === topicFilter) &&
+      (!competencyFilter || resource.competency === competencyFilter)
+    );
+  });
 
   return (
     <section>
@@ -614,7 +678,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
         <section className="mt-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-medium">
-              {t("Contenus enregistrés")} ({resources.length})
+              {t("Contenus enregistrés")} ({filteredResources.length}/{resources.length})
             </h2>
             <Button
               className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
@@ -625,96 +689,253 @@ export function PortfolioResourceManagement({ mode }: Props) {
               {t("Actualiser")}
             </Button>
           </div>
+          {resources.length > 0 && (
+            <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <label className="flex min-h-11 items-center gap-2 border border-[#6B6B6B] px-3 sm:col-span-2">
+                <Search aria-hidden="true" className="size-4 shrink-0 text-[#E8E8E8]" />
+                <input
+                  aria-label={t("Rechercher une ressource")}
+                  className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#E8E8E8]"
+                  onChange={(event) => setSearch(event.currentTarget.value)}
+                  placeholder={t("Nom, thème ou compétence")}
+                  type="search"
+                  value={search}
+                />
+              </label>
+              {mode === "learning" && (
+                <>
+                  <select
+                    aria-label={t("Filtrer par module")}
+                    className="h-11 min-w-0 border border-[#6B6B6B] bg-[#000000] px-3 text-sm text-[#FFFFFF]"
+                    onChange={(event) => setModuleFilter(event.currentTarget.value)}
+                    value={moduleFilter}
+                  >
+                    <option value="">{t("Tous les modules")}</option>
+                    {modules.map((module) => (
+                      <option key={module} value={module}>
+                        {module}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t("Filtrer par thématique")}
+                    className="h-11 min-w-0 border border-[#6B6B6B] bg-[#000000] px-3 text-sm text-[#FFFFFF]"
+                    onChange={(event) => setTopicFilter(event.currentTarget.value)}
+                    value={topicFilter}
+                  >
+                    <option value="">{t("Toutes les thématiques")}</option>
+                    {topics.map((topic) => (
+                      <option key={topic} value={topic}>
+                        {topic}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t("Filtrer par compétence")}
+                    className="h-11 min-w-0 border border-[#6B6B6B] bg-[#000000] px-3 text-sm text-[#FFFFFF]"
+                    onChange={(event) => setCompetencyFilter(event.currentTarget.value)}
+                    value={competencyFilter}
+                  >
+                    <option value="">{t("Toutes les compétences")}</option>
+                    {competencies.map((competency) => (
+                      <option key={competency} value={competency}>
+                        {competency}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+            </div>
+          )}
           {resources.length === 0 ? (
             <p className="border border-[#6B6B6B] p-5 text-sm">
               {t("Aucun contenu enregistré. Les données existantes ne sont pas remplacées.")}
             </p>
+          ) : filteredResources.length === 0 ? (
+            <p className="border border-[#6B6B6B] p-5 text-sm" role="status">
+              {t("Aucune ressource ne correspond aux filtres.")}
+            </p>
           ) : (
-            <ul className="grid gap-4">
-              {resources.map((resource) => (
-                <li className="border border-[#6B6B6B] p-5" key={resource.id}>
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="text-xs uppercase tracking-wide text-[#E8E8E8]">
-                        {t(getResourceTypeLabel(resource.resource_type))}
-                      </p>
-                      <h3 className="mt-1 break-words text-lg font-medium">{resource.title.fr}</h3>
-                      <p className="mt-1 break-words text-sm text-[#E8E8E8]">{resource.title.en}</p>
+            <>
+              <div className="hidden overflow-x-auto border border-[#6B6B6B] md:block">
+                <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                  <thead className="bg-[#111111] text-xs uppercase tracking-wide text-[#E8E8E8]">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">{t("Nom de la ressource")}</th>
+                      <th className="px-4 py-3 font-medium">{t("Catégorie")}</th>
+                      <th className="px-4 py-3 font-medium">{t("Type de fichier")}</th>
+                      <th className="px-4 py-3 font-medium">{t("Date d’ajout")}</th>
+                      <th className="px-4 py-3 font-medium">{t("Actions")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#6B6B6B]">
+                    {filteredResources.map((resource) => (
+                      <tr key={resource.id}>
+                        <td className="max-w-[20rem] px-4 py-4">
+                          <p className="break-words font-medium">{resource.title.fr}</p>
+                          <p className="mt-1 break-words text-xs text-[#E8E8E8]">
+                            {resource.title.en}
+                          </p>
+                          {resource.description?.fr && (
+                            <p className="mt-2 line-clamp-2 text-xs text-[#E8E8E8]">
+                              {resource.description.fr}
+                            </p>
+                          )}
+                          {(resource.module || resource.topic || resource.competency) && (
+                            <p className="mt-1 text-xs text-[#E8E8E8]">
+                              {[resource.module, resource.topic, resource.competency]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          )}
+                          <p className="mt-1 text-xs text-[#E8E8E8]">
+                            {t(resource.is_published ? "Publié" : "Brouillon")}
+                          </p>
+                        </td>
+                        <td className="px-4 py-4">
+                          {t(getResourceTypeLabel(resource.resource_type))}
+                        </td>
+                        <td className="px-4 py-4">{t(getResourceFormat(resource))}</td>
+                        <td className="whitespace-nowrap px-4 py-4">
+                          {addedDateLabel(resource.created_at, language)}
+                        </td>
+                        <td className="px-4 py-4">
+                          <div className="flex flex-wrap gap-x-3 gap-y-2">
+                            {resource.signed_url && (
+                              <a
+                                className="underline underline-offset-4"
+                                href={resource.signed_url}
+                                rel="noreferrer"
+                                target="_blank"
+                              >
+                                {t("Ouvrir le fichier")}
+                              </a>
+                            )}
+                            {resource.external_url && (
+                              <a
+                                className="underline underline-offset-4"
+                                href={resource.external_url}
+                                rel="noreferrer"
+                                target="_blank"
+                              >
+                                {t("Ouvrir le lien")}
+                              </a>
+                            )}
+                            {resource.verification_url && (
+                              <a
+                                className="underline underline-offset-4"
+                                href={resource.verification_url}
+                                rel="noreferrer"
+                                target="_blank"
+                              >
+                                {t("Vérifier")}
+                              </a>
+                            )}
+                            <button
+                              className="underline underline-offset-4 disabled:opacity-50"
+                              disabled={busy}
+                              onClick={() => startEdit(resource)}
+                              type="button"
+                            >
+                              {t("Modifier")}
+                            </button>
+                            <button
+                              className="underline underline-offset-4 disabled:opacity-50"
+                              disabled={busy}
+                              onClick={() => void handleDelete(resource)}
+                              type="button"
+                            >
+                              {t("Supprimer")}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <ul className="grid gap-3 md:hidden">
+                {filteredResources.map((resource) => (
+                  <li className="border border-[#6B6B6B] p-4" key={resource.id}>
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="break-words font-medium">{resource.title.fr}</h3>
+                      <span className="shrink-0 border border-[#6B6B6B] px-2 py-1 text-xs">
+                        {t(resource.is_published ? "Publié" : "Brouillon")}
+                      </span>
                     </div>
-                    <span className="border border-[#6B6B6B] px-3 py-1 text-xs">
-                      {t(resource.is_published ? "Publié" : "Brouillon")}
-                    </span>
-                  </div>
-                  {resource.description?.fr && (
-                    <p className="mt-3 text-sm leading-6">{resource.description.fr}</p>
-                  )}
-                  {resource.resource_type === "certification" ? (
-                    <p className="mt-3 text-sm text-[#E8E8E8]">
-                      {resource.issuer} ·{" "}
-                      {resource.obtained_at ? dateLabel(resource.obtained_at, language) : ""}
-                    </p>
-                  ) : (
-                    <p className="mt-3 text-sm text-[#E8E8E8]">
-                      {[resource.module, resource.topic, resource.competency]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  )}
-                  <div className="mt-4 flex flex-wrap gap-4 text-sm">
-                    {resource.signed_url && (
-                      <a
-                        className="underline underline-offset-4"
-                        href={resource.signed_url}
-                        rel="noreferrer"
-                        target="_blank"
-                      >
-                        {t("Ouvrir le fichier")}
-                      </a>
+                    <p className="mt-1 break-words text-sm text-[#E8E8E8]">{resource.title.en}</p>
+                    {resource.description?.fr && (
+                      <p className="mt-2 line-clamp-2 text-sm text-[#E8E8E8]">
+                        {resource.description.fr}
+                      </p>
                     )}
-                    {resource.external_url && (
-                      <a
-                        className="underline underline-offset-4"
-                        href={resource.external_url}
-                        rel="noreferrer"
-                        target="_blank"
-                      >
-                        {t("Ouvrir le lien")}
-                      </a>
+                    {(resource.module || resource.topic || resource.competency) && (
+                      <p className="mt-2 text-xs text-[#E8E8E8]">
+                        {[resource.module, resource.topic, resource.competency]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
                     )}
-                    {resource.verification_url && (
-                      <a
-                        className="underline underline-offset-4"
-                        href={resource.verification_url}
-                        rel="noreferrer"
-                        target="_blank"
+                    <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
+                      <dt className="text-[#E8E8E8]">{t("Catégorie")}</dt>
+                      <dd>{t(getResourceTypeLabel(resource.resource_type))}</dd>
+                      <dt className="text-[#E8E8E8]">{t("Type de fichier")}</dt>
+                      <dd>{t(getResourceFormat(resource))}</dd>
+                      <dt className="text-[#E8E8E8]">{t("Date d’ajout")}</dt>
+                      <dd>{addedDateLabel(resource.created_at, language)}</dd>
+                    </dl>
+                    <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                      {resource.signed_url && (
+                        <a
+                          className="underline underline-offset-4"
+                          href={resource.signed_url}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          {t("Ouvrir le fichier")}
+                        </a>
+                      )}
+                      {resource.external_url && (
+                        <a
+                          className="underline underline-offset-4"
+                          href={resource.external_url}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          {t("Ouvrir le lien")}
+                        </a>
+                      )}
+                      {resource.verification_url && (
+                        <a
+                          className="underline underline-offset-4"
+                          href={resource.verification_url}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          {t("Vérifier")}
+                        </a>
+                      )}
+                      <button
+                        className="underline underline-offset-4 disabled:opacity-50"
+                        disabled={busy}
+                        onClick={() => startEdit(resource)}
+                        type="button"
                       >
-                        {t("Vérifier")}
-                      </a>
-                    )}
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    <Button
-                      className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
-                      disabled={busy}
-                      onClick={() => startEdit(resource)}
-                      type="button"
-                      variant="plain"
-                    >
-                      {t("Modifier")}
-                    </Button>
-                    <Button
-                      className="border border-[#6B6B6B] text-[#FFFFFF] hover:bg-[#172A46]"
-                      disabled={busy}
-                      onClick={() => void handleDelete(resource)}
-                      type="button"
-                      variant="plain"
-                    >
-                      {t("Supprimer")}
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                        {t("Modifier")}
+                      </button>
+                      <button
+                        className="underline underline-offset-4 disabled:opacity-50"
+                        disabled={busy}
+                        onClick={() => void handleDelete(resource)}
+                        type="button"
+                      >
+                        {t("Supprimer")}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </section>
       )}
