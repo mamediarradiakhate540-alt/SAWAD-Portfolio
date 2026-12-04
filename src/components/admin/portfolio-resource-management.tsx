@@ -759,13 +759,15 @@ export function PortfolioResourceManagement({ mode }: Props) {
             <>
               <div className="hidden overflow-x-auto border border-[#6B6B6B] md:block">
                 <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                  <thead className="bg-[#111111] text-xs uppercase tracking-wide text-[#E8E8E8]">
+                  <thead className="bg-[#111111] text-xs uppercase tracking-wide text-white">
                     <tr>
-                      <th className="px-4 py-3 font-medium">{t("Nom de la ressource")}</th>
-                      <th className="px-4 py-3 font-medium">{t("Catégorie")}</th>
-                      <th className="px-4 py-3 font-medium">{t("Type de fichier")}</th>
-                      <th className="px-4 py-3 font-medium">{t("Date d’ajout")}</th>
-                      <th className="px-4 py-3 font-medium">{t("Actions")}</th>
+                      <th className="px-4 py-3 font-medium text-white">
+                        {t("Nom de la ressource")}
+                      </th>
+                      <th className="px-4 py-3 font-medium text-white">{t("Catégorie")}</th>
+                      <th className="px-4 py-3 font-medium text-white">{t("Type de fichier")}</th>
+                      <th className="px-4 py-3 font-medium text-white">{t("Date d’ajout")}</th>
+                      <th className="px-4 py-3 font-medium text-white">{t("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#6B6B6B]">
