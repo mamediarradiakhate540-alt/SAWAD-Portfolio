@@ -758,8 +758,8 @@ export function PortfolioResourceManagement({ mode }: Props) {
           ) : (
             <>
               <div className="hidden overflow-x-auto border border-[#6B6B6B] md:block">
-                <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                  <thead className="bg-[#111111] text-xs uppercase tracking-wide text-white">
+                <table className="w-full min-w-[760px] border-collapse text-left text-sm text-white">
+                  <thead className="!bg-[#242424] text-xs uppercase tracking-wide !text-white">
                     <tr>
                       <th className="px-4 py-3 font-medium text-white">
                         {t("Nom de la ressource")}
@@ -770,7 +770,7 @@ export function PortfolioResourceManagement({ mode }: Props) {
                       <th className="px-4 py-3 font-medium text-white">{t("Actions")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#6B6B6B]">
+                  <tbody className="divide-y divide-[#6B6B6B] text-white">
                     {filteredResources.map((resource) => (
                       <tr key={resource.id}>
                         <td className="max-w-[20rem] px-4 py-4">
